@@ -16,8 +16,9 @@ Permette di programmare il riscaldamento ogni **30 minuti** (48 fasce al giorno)
 | :---: | :---: |
 | ![Zona Notte 12-24 Riscaldamento](screenshots/Zona%20notte%20-%2012-24%20-%20Riscaldamento.png) | ![Zona Giorno LCD-mode](screenshots/Zona%20giorno%20-%20LCD-mode.png) |
 
-### Modalità Modifica (Zona Notte)
-<img src="screenshots/Zona%20notte%20-%20Modifica.png" width="520" alt="Zona Notte - Modifica">
+| Modalità Modifica (Zona Notte) | Smartphone (Tema Scuro) |
+| :---: | :---: |
+| <img src="screenshots/Zona%20notte%20-%20Modifica.png" width="460" alt="Zona Notte - Modifica"> | <img src="screenshots/Smartphone%20con%20tema%20scuro.jpg" width="280" alt="Smartphone con tema scuro"> |
 
 ## Funzionalità principali
 
