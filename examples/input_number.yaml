@@ -1,0 +1,51 @@
+# Esempio di setpoint T1/T2/T3 per le due zone
+# In configuration.yaml aggiungi:  input_number: !include input_number.yaml
+# (Se li gestisci già da UI in Impostazioni -> Dispositivi e servizi -> Aiutanti, puoi saltare questo file.)
+
+t_sleep_giorno:
+  name: "Temperatura Sleep Giorno"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box
+
+t_home_giorno:
+  name: "Temperatura Home Giorno"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box
+
+t_comfort_giorno:
+  name: "Temperatura Comfort Giorno"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box
+
+t_sleep_notte:
+  name: "Temperatura Sleep Notte"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box
+
+t_home_notte:
+  name: "Temperatura Home Notte"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box
+
+t_comfort_notte:
+  name: "Temperatura Comfort Notte"
+  min: 10
+  max: 25
+  step: 0.1
+  unit_of_measurement: "°C"
+  mode: box

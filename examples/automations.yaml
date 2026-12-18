@@ -1,0 +1,188 @@
+# Automazioni di esempio per applicare la programmazione di bpt-th345-scheduler-card
+# Sostituisci gli entity_id (switch.*, climate.*) con quelli del tuo impianto.
+# Compatibile con Home Assistant >= 2024.10 (sintassi triggers/actions).
+# Nota importante: il filtro '| string' sulle stringhe numeriche evita
+# l'errore "TypeError: object of type 'int' has no len()" in Jinja/YAML.
+
+- id: "bpt_th345_imposta_zona_giorno"
+  alias: "BPT TH345 - Imposta zona giorno"
+  description: "Applica T1/T2/T3 ogni 30 minuti (modalità zona singola)"
+  triggers:
+    - trigger: event
+      event_type: automation_reloaded
+    - trigger: homeassistant
+      event: start
+    - trigger: time_pattern
+      minutes: "/30"
+    - trigger: state
+      entity_id:
+        - switch.rele_zona_giorno
+        - input_text.crono_giorno_lun
+        - input_text.crono_giorno_mar
+        - input_text.crono_giorno_mer
+        - input_text.crono_giorno_gio
+        - input_text.crono_giorno_ven
+        - input_text.crono_giorno_sab
+        - input_text.crono_giorno_dom
+        - input_number.t_sleep_giorno
+        - input_number.t_home_giorno
+        - input_number.t_comfort_giorno
+  actions:
+    - delay: "00:00:01"
+    - if:
+        - condition: state
+          entity_id: switch.rele_zona_giorno
+          state: "off"
+      then:
+        - action: climate.set_hvac_mode
+          target:
+            entity_id:
+              - climate.termostato_salotto
+              - climate.termostato_cucina
+          data:
+            hvac_mode: "off"
+      else:
+        - variables:
+            target_temp: >-
+              {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
+              {% set oggi = giorni[now().weekday()] %}
+              {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
+              {% set p = states('input_text.crono_giorno_' ~ oggi) | string %}
+              {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
+              {% if l == '3' %}
+                {{ states('input_number.t_comfort_giorno') | float(20.0) }}
+              {% elif l == '2' %}
+                {{ states('input_number.t_home_giorno') | float(18.5) }}
+              {% else %}
+                {{ states('input_number.t_sleep_giorno') | float(16.0) }}
+              {% endif %}
+        - action: climate.set_hvac_mode
+          target:
+            entity_id:
+              - climate.termostato_salotto
+              - climate.termostato_cucina
+          data:
+            hvac_mode: heat
+        - action: climate.set_temperature
+          target:
+            entity_id:
+              - climate.termostato_salotto
+              - climate.termostato_cucina
+          data:
+            temperature: "{{ target_temp | float(16.0) }}"
+  mode: restart
+
+- id: "bpt_th345_imposta_zona_notte"
+  alias: "BPT TH345 - Imposta zona notte (multi-stanza)"
+  description: "Applica T1/T2/T3 per singola stanza ogni 30 minuti"
+  triggers:
+    - trigger: event
+      event_type: automation_reloaded
+    - trigger: homeassistant
+      event: start
+    - trigger: time_pattern
+      minutes: "/30"
+    - trigger: state
+      entity_id:
+        - switch.rele_zona_notte
+        - input_number.t_sleep_notte
+        - input_number.t_home_notte
+        - input_number.t_comfort_notte
+        - input_text.crono_notte_camera_1_lun
+        - input_text.crono_notte_camera_1_mar
+        - input_text.crono_notte_camera_1_mer
+        - input_text.crono_notte_camera_1_gio
+        - input_text.crono_notte_camera_1_ven
+        - input_text.crono_notte_camera_1_sab
+        - input_text.crono_notte_camera_1_dom
+        - input_text.crono_notte_camera_2_lun
+        - input_text.crono_notte_camera_2_mar
+        - input_text.crono_notte_camera_2_mer
+        - input_text.crono_notte_camera_2_gio
+        - input_text.crono_notte_camera_2_ven
+        - input_text.crono_notte_camera_2_sab
+        - input_text.crono_notte_camera_2_dom
+        - input_text.crono_notte_camera_3_lun
+        - input_text.crono_notte_camera_3_mar
+        - input_text.crono_notte_camera_3_mer
+        - input_text.crono_notte_camera_3_gio
+        - input_text.crono_notte_camera_3_ven
+        - input_text.crono_notte_camera_3_sab
+        - input_text.crono_notte_camera_3_dom
+        - input_text.crono_notte_studio_lun
+        - input_text.crono_notte_studio_mar
+        - input_text.crono_notte_studio_mer
+        - input_text.crono_notte_studio_gio
+        - input_text.crono_notte_studio_ven
+        - input_text.crono_notte_studio_sab
+        - input_text.crono_notte_studio_dom
+        - input_text.crono_notte_bagni_lun
+        - input_text.crono_notte_bagni_mar
+        - input_text.crono_notte_bagni_mer
+        - input_text.crono_notte_bagni_gio
+        - input_text.crono_notte_bagni_ven
+        - input_text.crono_notte_bagni_sab
+        - input_text.crono_notte_bagni_dom
+  actions:
+    - delay: "00:00:01"
+    - if:
+        - condition: state
+          entity_id: switch.rele_zona_notte
+          state: "off"
+      then:
+        - action: climate.set_hvac_mode
+          target:
+            entity_id:
+              - climate.termostato_camera_1
+              - climate.termostato_camera_2
+              - climate.termostato_camera_3
+              - climate.termostato_studio
+              - climate.termostato_bagno_1
+              - climate.termostato_bagno_2
+          data:
+            hvac_mode: "off"
+      else:
+        - repeat:
+            for_each:
+              - prefix: crono_notte_camera_1
+                entities:
+                  - climate.termostato_camera_1
+              - prefix: crono_notte_camera_2
+                entities:
+                  - climate.termostato_camera_2
+              - prefix: crono_notte_camera_3
+                entities:
+                  - climate.termostato_camera_3
+              - prefix: crono_notte_studio
+                entities:
+                  - climate.termostato_studio
+              - prefix: crono_notte_bagni
+                entities:
+                  - climate.termostato_bagno_1
+                  - climate.termostato_bagno_2
+            sequence:
+              - variables:
+                  target_temp: >-
+                    {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
+                    {% set oggi = giorni[now().weekday()] %}
+                    {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
+                    {% set p = states('input_text.' ~ repeat.item.prefix ~ '_' ~ oggi) | string %}
+                    {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
+                    {% if l == '3' %}
+                      {{ states('input_number.t_comfort_notte') | float(20.0) }}
+                    {% elif l == '2' %}
+                      {{ states('input_number.t_home_notte') | float(18.5) }}
+                    {% else %}
+                      {{ states('input_number.t_sleep_notte') | float(16.0) }}
+                    {% endif %}
+              - action: climate.set_hvac_mode
+                target:
+                  entity_id: "{{ repeat.item.entities }}"
+                data:
+                  hvac_mode: heat
+              - action: climate.set_temperature
+                target:
+                  entity_id: "{{ repeat.item.entities }}"
+                data:
+                  temperature: "{{ target_temp | float(16.0) }}"
+  mode: restart

@@ -1,0 +1,117 @@
+# Copia UNO dei due blocchi qui sotto in una scheda "Manuale" della dashboard Lovelace.
+
+# ============================================================
+# ESEMPIO 1 — MODALITÀ ZONA SINGOLA (es. Zona Giorno)
+# ============================================================
+type: custom:bpt-th345-scheduler-card
+title: Zona Giorno
+entity_prefix: input_text.crono_giorno
+temps:
+  t1: input_number.t_sleep_giorno
+  t2: input_number.t_home_giorno
+  t3: input_number.t_comfort_giorno
+labels:
+  t1: Sleep
+  t2: Home
+  t3: Comfort
+colors:
+  t1: "#38bdf8"      # Sleep (azzurro)
+  t2: "#f59e0b"      # Home (ambra)
+  t3: "#ef4444"      # Comfort (rosso)
+  accent: "#38bdf8"  # Bordo giorno selezionato e pulsanti attivi
+  now_ring: "#4ade80" # Evidenziazione ora corrente
+switch_entity: switch.rele_zona_giorno
+switch_labels:
+  "on": "MULTIZONA"
+  "off": "CRONO"
+room_entities:
+  - entity: climate.termostato_salotto
+    name: Salotto
+  - entity: climate.termostato_cucina
+    name: Cucina
+show_border: true
+show_header_badge: false
+show_coldest: true
+show_coldest_name: true
+show_heating_badge: true
+heating_label: "In riscaldamento"
+show_zone_flame: true
+show_copy_bar: true
+bar_height: 92
+start_locked: true
+auto_lock_on_save: true
+lcd_mono: false
+default_pattern: "111111112222333311111111333222222222333333331111"
+
+---
+
+# ============================================================
+# ESEMPIO 2 — MODALITÀ MULTI-STANZA (es. Zona Notte)
+# ============================================================
+type: custom:bpt-th345-scheduler-card
+title: Zona Notte
+temps:
+  t1: input_number.t_sleep_notte
+  t2: input_number.t_home_notte
+  t3: input_number.t_comfort_notte
+labels:
+  t1: Sleep
+  t2: Home
+  t3: Comfort
+colors:
+  t1: "#38bdf8"
+  t2: "#f59e0b"
+  t3: "#ef4444"
+  accent: "#38bdf8"
+  now_ring: "#4ade80"
+switch_entity: switch.rele_zona_notte
+switch_labels:
+  "on": "MULTIZONA"
+  "off": "CRONO"
+rooms:
+  - id: camera_1
+    name: Camera 1
+    entity_prefix: input_text.crono_notte_camera_1
+    room_entities:
+      - entity: climate.termostato_camera_1
+        name: Cam. 1
+  - id: camera_2
+    name: Camera 2
+    entity_prefix: input_text.crono_notte_camera_2
+    room_entities:
+      - entity: climate.termostato_camera_2
+        name: Cam. 2
+  - id: camera_3
+    name: Camera 3
+    entity_prefix: input_text.crono_notte_camera_3
+    room_entities:
+      - entity: climate.termostato_camera_3
+        name: Cam. 3
+  - id: studio
+    name: Studio
+    entity_prefix: input_text.crono_notte_studio
+    room_entities:
+      - entity: climate.termostato_studio
+        name: Studio
+  - id: bagni
+    name: Bagni
+    entity_prefix: input_text.crono_notte_bagni
+    room_entities:
+      - entity: climate.termostato_bagno_1
+        name: Bagno 1
+      - entity: climate.termostato_bagno_2
+        name: Bagno 2
+show_border: true
+show_header_badge: false
+show_coldest: true
+show_coldest_name: true
+show_heating_badge: true
+heating_label: "In riscaldamento"
+show_zone_flame: true
+show_copy_bar: true
+show_room_copy_bar: true
+bar_height: 92
+start_locked: true
+auto_lock_on_save: true
+lcd_mono: false
+default_pattern: "111111112222333311111111333222222222333333331111"

@@ -1,0 +1,233 @@
+# Helper input_text per bpt-th345-scheduler-card
+# In configuration.yaml aggiungi:  input_text: !include input_text.yaml
+# (Se usi packages/ o incolli direttamente in configuration.yaml, aggiungi 'input_text:' sopra e indenta tutto di 2 spazi.)
+# IMPORTANTE: non impostare 'initial:', altrimenti Home Assistant sovrascriverà la programmazione ad ogni riavvio.
+
+# ==========================================
+# MODALITÀ ZONA SINGOLA (es. Zona Giorno)
+# ==========================================
+crono_giorno_lun:
+  name: "Crono Giorno - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_mar:
+  name: "Crono Giorno - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_mer:
+  name: "Crono Giorno - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_gio:
+  name: "Crono Giorno - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_ven:
+  name: "Crono Giorno - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_sab:
+  name: "Crono Giorno - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_giorno_dom:
+  name: "Crono Giorno - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+
+# ==========================================
+# MODALITÀ MULTI-STANZA (es. Zona Notte)
+# Personalizza i prefissi in base alle stanze configurate in 'rooms:'
+# ==========================================
+
+# --- Camera 1 ---
+crono_notte_camera_1_lun:
+  name: "Crono Notte Camera 1 - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_mar:
+  name: "Crono Notte Camera 1 - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_mer:
+  name: "Crono Notte Camera 1 - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_gio:
+  name: "Crono Notte Camera 1 - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_ven:
+  name: "Crono Notte Camera 1 - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_sab:
+  name: "Crono Notte Camera 1 - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_1_dom:
+  name: "Crono Notte Camera 1 - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+
+# --- Camera 2 ---
+crono_notte_camera_2_lun:
+  name: "Crono Notte Camera 2 - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_mar:
+  name: "Crono Notte Camera 2 - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_mer:
+  name: "Crono Notte Camera 2 - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_gio:
+  name: "Crono Notte Camera 2 - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_ven:
+  name: "Crono Notte Camera 2 - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_sab:
+  name: "Crono Notte Camera 2 - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_2_dom:
+  name: "Crono Notte Camera 2 - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+
+# --- Camera 3 ---
+crono_notte_camera_3_lun:
+  name: "Crono Notte Camera 3 - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_mar:
+  name: "Crono Notte Camera 3 - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_mer:
+  name: "Crono Notte Camera 3 - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_gio:
+  name: "Crono Notte Camera 3 - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_ven:
+  name: "Crono Notte Camera 3 - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_sab:
+  name: "Crono Notte Camera 3 - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_camera_3_dom:
+  name: "Crono Notte Camera 3 - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+
+# --- Studio ---
+crono_notte_studio_lun:
+  name: "Crono Notte Studio - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_mar:
+  name: "Crono Notte Studio - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_mer:
+  name: "Crono Notte Studio - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_gio:
+  name: "Crono Notte Studio - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_ven:
+  name: "Crono Notte Studio - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_sab:
+  name: "Crono Notte Studio - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_studio_dom:
+  name: "Crono Notte Studio - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+
+# --- Bagni ---
+crono_notte_bagni_lun:
+  name: "Crono Notte Bagni - Lunedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_mar:
+  name: "Crono Notte Bagni - Martedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_mer:
+  name: "Crono Notte Bagni - Mercoledì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_gio:
+  name: "Crono Notte Bagni - Giovedì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_ven:
+  name: "Crono Notte Bagni - Venerdì"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_sab:
+  name: "Crono Notte Bagni - Sabato"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
+crono_notte_bagni_dom:
+  name: "Crono Notte Bagni - Domenica"
+  min: 0
+  max: 48
+  pattern: "^[123]{0,48}$"
