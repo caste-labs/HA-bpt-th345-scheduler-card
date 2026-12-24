@@ -1,20 +1,438 @@
 /**
  * BPT TH345 Interactive Scheduler Card for Home Assistant Lovelace
  * 3 livelli di temperatura (T1, T2, T3) x 48 fasce da 30 minuti x 7 giorni.
- * Supporta sia modalità zona singola (entity_prefix/days) sia multi-stanza (rooms)
- * con menù a tendina, copia programmazione tra stanze (settimana o giorno),
- * blocco touch, fuocherello di zona, evidenziazione fascia attiva e lcd_mono fixato.
+ * Supporta zona singola, multi-stanza, copia programmazione, blocco touch,
+ * modalità manuale indipendente, ripristino rapido "Tutte Auto",
+ * selettore Auto/Manuale a pillola, menu stanze custom con icone SVG e multilingua.
  */
 
-const DAYS = [
-  { key: "lun", num: "1", short: "Lun", full: "Lunedì" },
-  { key: "mar", num: "2", short: "Mar", full: "Martedì" },
-  { key: "mer", num: "3", short: "Mer", full: "Mercoledì" },
-  { key: "gio", num: "4", short: "Gio", full: "Giovedì" },
-  { key: "ven", num: "5", short: "Ven", full: "Venerdì" },
-  { key: "sab", num: "6", short: "Sab", full: "Sabato" },
-  { key: "dom", num: "7", short: "Dom", full: "Domenica" },
-];
+const I18N = {
+  it: {
+    days: [
+      { key: "lun", num: "1", short: "Lun", full: "Lunedì" },
+      { key: "mar", num: "2", short: "Mar", full: "Martedì" },
+      { key: "mer", num: "3", short: "Mer", full: "Mercoledì" },
+      { key: "gio", num: "4", short: "Gio", full: "Giovedì" },
+      { key: "ven", num: "5", short: "Ven", full: "Venerdì" },
+      { key: "sab", num: "6", short: "Sab", full: "Sabato" },
+      { key: "dom", num: "7", short: "Dom", full: "Domenica" },
+    ],
+    defaultTitle: "Cronotermostato",
+    room: "Stanza",
+    selectRoom: "Seleziona stanza",
+    auto: "Auto",
+    manual: "Manuale",
+    autoTitle: "Modalità automatica",
+    manualTitle: "Modalità manuale",
+    allAuto: "Tutte Auto",
+    allAutoTitle: "Ripristina tutte le stanze manuali in automatico",
+    locked: "Bloccato",
+    edit: "Modifica",
+    lockTitle: "Blocca per scorrere senza modificare",
+    unlockTitle: "Sblocca per modificare le fasce orarie",
+    heating: "In riscaldamento",
+    active: "Attivo",
+    off: "Spento",
+    unavailable: "Non disp.",
+    avg: "AVG",
+    coldestTitle: "Stanza più fredda",
+    manualHeader: "Modalità manuale",
+    dirtyBadge: "Non applicato",
+    activeBadge: "Attivo",
+    hintDirty: "Premi Imposta per applicare",
+    hintActive: "Solo questa stanza resta in manuale",
+    setpoint: "Setpoint attuale",
+    thermostatOne: "termostato",
+    thermostatMany: "termostati",
+    apply: "Imposta",
+    reset: "Ripristina",
+    free: "Libero",
+    freeTitle: "Trascina liberamente sull'altezza T1, T2 o T3",
+    copyDayTo: "Copia giorno su:",
+    weekdays: "Lun–Ven",
+    weekend: "Sab–Dom",
+    all: "Tutti",
+    cancel: "Annulla",
+    save: "Salva",
+    saving: "Salvataggio...",
+    init: "Inizializza",
+    copyRoomTo: "Copia stanza su:",
+    destRoom: "Stanza di destinazione",
+    week: "Settimana",
+    onlyDay: "Solo {day}",
+    copy: "Copia",
+    allRooms: "Tutte le stanze",
+    zoneThermostats: "Termostati zona",
+    close: "Chiudi",
+    today: "Oggi",
+    unsaved: "Modifiche non salvate",
+    now: "Adesso ",
+    unlockToEdit: "sblocca per modificare",
+    tapOrDrag: "tocca o trascina",
+    manualReadout: "Controllo manuale attivo per questa stanza · premi Auto per ripristinare",
+    msgBackToAuto: "Tornato in Auto ({room}: T{lvl} {temp}).",
+    msgAllBackToAuto: "Tutte le stanze ({count}) tornate in Auto.",
+    msgErrAuto: "Errore ritorno in Auto: {err}",
+    msgErrManualOn: "Errore attivazione manuale: {err}",
+    msgNoClimate: "Nessuna entità climate configurata.",
+    msgManualSet: "Impostato {temp}°C su {room}.",
+    msgErrSet: "Errore impostazione: {err}",
+    msgAnyOff: "Attenzione: almeno un termostato risulta spento (off).",
+    msgUnsavedMulti: "Modifiche non salvate: {rooms} stanze ({days} giorni).",
+    msgUnsavedSingle: "Modifiche non salvate su {days} giorn{suffix}.",
+    msgLockedSuffix: " (disegno bloccato)",
+    msgMissing: "Entità mancanti in HA ({count}): {preview}",
+    msgInit: "Profilo predefinito attivo ({count} giorn{suffix} da inizializzare): premi Inizializza.",
+    msgEditHint: "Modalità modifica attiva: trascina sulle barre per cambiare fascia.",
+    msgCopiedDay: "Copiato su {label} (premi Salva per confermare).",
+    msgCopiedRoom: "Copiato {src} → {dst} ({scope}). Premi Salva per confermare.",
+    msgNoDiff: "Nessuna differenza: {dst} ha già lo stesso profilo ({scope}).",
+    msgCancelled: "Modifiche annullate.",
+    msgSavedMulti: "Salvato su Home Assistant ({rooms} stanze, {days} giorni).",
+    msgSavedSingle: "Salvato su Home Assistant ({days} giorn{suffix}).",
+    msgErrSave: "Errore di salvataggio: {err}",
+  },
+  en: {
+    days: [
+      { key: "lun", num: "1", short: "Mon", full: "Monday" },
+      { key: "mar", num: "2", short: "Tue", full: "Tuesday" },
+      { key: "mer", num: "3", short: "Wed", full: "Wednesday" },
+      { key: "gio", num: "4", short: "Thu", full: "Thursday" },
+      { key: "ven", num: "5", short: "Fri", full: "Friday" },
+      { key: "sab", num: "6", short: "Sat", full: "Saturday" },
+      { key: "dom", num: "7", short: "Sun", full: "Sunday" },
+    ],
+    defaultTitle: "Thermostat",
+    room: "Room",
+    selectRoom: "Select room",
+    auto: "Auto",
+    manual: "Manual",
+    autoTitle: "Automatic mode",
+    manualTitle: "Manual mode",
+    allAuto: "All Auto",
+    allAutoTitle: "Restore all manual rooms to automatic",
+    locked: "Locked",
+    edit: "Edit",
+    lockTitle: "Lock to scroll without editing",
+    unlockTitle: "Unlock to edit time slots",
+    heating: "Heating",
+    active: "Active",
+    off: "Off",
+    unavailable: "N/A",
+    avg: "AVG",
+    coldestTitle: "Coldest room",
+    manualHeader: "Manual mode",
+    dirtyBadge: "Not applied",
+    activeBadge: "Active",
+    hintDirty: "Press Apply to confirm",
+    hintActive: "Only this room stays in manual mode",
+    setpoint: "Current setpoint",
+    thermostatOne: "thermostat",
+    thermostatMany: "thermostats",
+    apply: "Apply",
+    reset: "Reset",
+    free: "Free",
+    freeTitle: "Drag freely across T1, T2 or T3 height",
+    copyDayTo: "Copy day to:",
+    weekdays: "Mon–Fri",
+    weekend: "Sat–Sun",
+    all: "All",
+    cancel: "Cancel",
+    save: "Save",
+    saving: "Saving...",
+    init: "Initialize",
+    copyRoomTo: "Copy room to:",
+    destRoom: "Target room",
+    week: "Week",
+    onlyDay: "{day} only",
+    copy: "Copy",
+    allRooms: "All rooms",
+    zoneThermostats: "Zone thermostats",
+    close: "Close",
+    today: "Today",
+    unsaved: "Unsaved changes",
+    now: "Now ",
+    unlockToEdit: "unlock to edit",
+    tapOrDrag: "tap or drag",
+    manualReadout: "Manual control active for this room · tap Auto to restore",
+    msgBackToAuto: "Back to Auto ({room}: T{lvl} {temp}).",
+    msgAllBackToAuto: "All rooms ({count}) restored to Auto.",
+    msgErrAuto: "Error returning to Auto: {err}",
+    msgErrManualOn: "Error enabling manual mode: {err}",
+    msgNoClimate: "No climate entity configured.",
+    msgManualSet: "Set {temp}°C on {room}.",
+    msgErrSet: "Error setting temperature: {err}",
+    msgAnyOff: "Warning: at least one thermostat is off.",
+    msgUnsavedMulti: "Unsaved changes: {rooms} rooms ({days} days).",
+    msgUnsavedSingle: "Unsaved changes on {days} day{suffix}.",
+    msgLockedSuffix: " (editing locked)",
+    msgMissing: "Missing entities in HA ({count}): {preview}",
+    msgInit: "Default profile active ({count} day{suffix} to initialize): press Initialize.",
+    msgEditHint: "Edit mode active: drag on the bars to change slots.",
+    msgCopiedDay: "Copied to {label} (press Save to confirm).",
+    msgCopiedRoom: "Copied {src} → {dst} ({scope}). Press Save to confirm.",
+    msgNoDiff: "No difference: {dst} already has the same profile ({scope}).",
+    msgCancelled: "Changes discarded.",
+    msgSavedMulti: "Saved to Home Assistant ({rooms} rooms, {days} days).",
+    msgSavedSingle: "Saved to Home Assistant ({days} day{suffix}).",
+    msgErrSave: "Save error: {err}",
+  },
+  es: {
+    days: [
+      { key: "lun", num: "1", short: "Lun", full: "Lunes" },
+      { key: "mar", num: "2", short: "Mar", full: "Martes" },
+      { key: "mer", num: "3", short: "Mié", full: "Miércoles" },
+      { key: "gio", num: "4", short: "Jue", full: "Jueves" },
+      { key: "ven", num: "5", short: "Vie", full: "Viernes" },
+      { key: "sab", num: "6", short: "Sáb", full: "Sábado" },
+      { key: "dom", num: "7", short: "Dom", full: "Domingo" },
+    ],
+    defaultTitle: "Cronotermostato",
+    room: "Habitación",
+    selectRoom: "Seleccionar habitación",
+    auto: "Auto",
+    manual: "Manual",
+    autoTitle: "Modo automático",
+    manualTitle: "Modo manual",
+    allAuto: "Todas Auto",
+    allAutoTitle: "Restaurar todas las habitaciones manuales a automático",
+    locked: "Bloqueado",
+    edit: "Editar",
+    lockTitle: "Bloquear para desplazarse sin editar",
+    unlockTitle: "Desbloquear para editar horarios",
+    heating: "Calentando",
+    active: "Activo",
+    off: "Apagado",
+    unavailable: "No disp.",
+    avg: "MED",
+    coldestTitle: "Habitación más fría",
+    manualHeader: "Modo manual",
+    dirtyBadge: "Sin aplicar",
+    activeBadge: "Activo",
+    hintDirty: "Pulsa Aplicar para confirmar",
+    hintActive: "Solo esta habitación queda en manual",
+    setpoint: "Consigna actual",
+    thermostatOne: "termostato",
+    thermostatMany: "termostatos",
+    apply: "Aplicar",
+    reset: "Restablecer",
+    free: "Libre",
+    freeTitle: "Arrastra libremente a la altura T1, T2 o T3",
+    copyDayTo: "Copiar día a:",
+    weekdays: "Lun–Vie",
+    weekend: "Sáb–Dom",
+    all: "Todos",
+    cancel: "Cancelar",
+    save: "Guardar",
+    saving: "Guardando...",
+    init: "Inicializar",
+    copyRoomTo: "Copiar hab. a:",
+    destRoom: "Habitación destino",
+    week: "Semana",
+    onlyDay: "Solo {day}",
+    copy: "Copiar",
+    allRooms: "Todas",
+    zoneThermostats: "Termostatos de zona",
+    close: "Cerrar",
+    today: "Hoy",
+    unsaved: "Cambios sin guardar",
+    now: "Ahora ",
+    unlockToEdit: "desbloquea para editar",
+    tapOrDrag: "toca o arrastra",
+    manualReadout: "Control manual activo · pulsa Auto para restaurar",
+    msgBackToAuto: "Vuelto a Auto ({room}: T{lvl} {temp}).",
+    msgAllBackToAuto: "Todas las habitaciones ({count}) volvieron a Auto.",
+    msgErrAuto: "Error al volver a Auto: {err}",
+    msgErrManualOn: "Error al activar manual: {err}",
+    msgNoClimate: "No hay entidad climate configurada.",
+    msgManualSet: "Establecido {temp}°C en {room}.",
+    msgErrSet: "Error al establecer: {err}",
+    msgAnyOff: "Atención: al menos un termostato está apagado (off).",
+    msgUnsavedMulti: "Cambios sin guardar: {rooms} habitaciones ({days} días).",
+    msgUnsavedSingle: "Cambios sin guardar en {days} día{suffix}.",
+    msgLockedSuffix: " (edición bloqueada)",
+    msgMissing: "Entidades faltantes en HA ({count}): {preview}",
+    msgInit: "Perfil predeterminado activo ({count} día{suffix}): pulsa Inicializar.",
+    msgEditHint: "Modo edición activo: arrastra en las barras para cambiar.",
+    msgCopiedDay: "Copiado a {label} (pulsa Guardar para confirmar).",
+    msgCopiedRoom: "Copiado {src} → {dst} ({scope}). Pulsa Guardar para confirmar.",
+    msgNoDiff: "Sin diferencias: {dst} ya tiene el mismo perfil ({scope}).",
+    msgCancelled: "Cambios descartados.",
+    msgSavedMulti: "Guardado en Home Assistant ({rooms} habitaciones, {days} días).",
+    msgSavedSingle: "Guardado en Home Assistant ({days} día{suffix}).",
+    msgErrSave: "Error al guardar: {err}",
+  },
+  fr: {
+    days: [
+      { key: "lun", num: "1", short: "Lun", full: "Lundi" },
+      { key: "mar", num: "2", short: "Mar", full: "Mardi" },
+      { key: "mer", num: "3", short: "Mer", full: "Mercredi" },
+      { key: "gio", num: "4", short: "Jeu", full: "Jeudi" },
+      { key: "ven", num: "5", short: "Ven", full: "Vendredi" },
+      { key: "sab", num: "6", short: "Sam", full: "Samedi" },
+      { key: "dom", num: "7", short: "Dim", full: "Dimanche" },
+    ],
+    defaultTitle: "Thermostat",
+    room: "Pièce",
+    selectRoom: "Choisir la pièce",
+    auto: "Auto",
+    manual: "Manuel",
+    autoTitle: "Mode automatique",
+    manualTitle: "Mode manuel",
+    allAuto: "Toutes Auto",
+    allAutoTitle: "Rétablir toutes les pièces manuelles en automatique",
+    locked: "Verrouillé",
+    edit: "Modifier",
+    lockTitle: "Verrouiller pour défiler sans modifier",
+    unlockTitle: "Déverrouiller pour modifier",
+    heating: "Chauffe",
+    active: "Actif",
+    off: "Éteint",
+    unavailable: "Indisp.",
+    avg: "MOY",
+    coldestTitle: "Pièce la plus froide",
+    manualHeader: "Mode manuel",
+    dirtyBadge: "Non appliqué",
+    activeBadge: "Actif",
+    hintDirty: "Appuyez sur Appliquer",
+    hintActive: "Seule cette pièce reste en manuel",
+    setpoint: "Consigne actuelle",
+    thermostatOne: "thermostat",
+    thermostatMany: "thermostats",
+    apply: "Appliquer",
+    reset: "Réinitialiser",
+    free: "Libre",
+    freeTitle: "Glissez librement sur T1, T2 ou T3",
+    copyDayTo: "Copier le jour sur :",
+    weekdays: "Lun–Ven",
+    weekend: "Sam–Dim",
+    all: "Tous",
+    cancel: "Annuler",
+    save: "Enregistrer",
+    saving: "Enregistrement...",
+    init: "Initialiser",
+    copyRoomTo: "Copier la pièce sur :",
+    destRoom: "Pièce cible",
+    week: "Semaine",
+    onlyDay: "{day} seul",
+    copy: "Copier",
+    allRooms: "Toutes les pièces",
+    zoneThermostats: "Thermostats de zone",
+    close: "Fermer",
+    today: "Aujourd'hui",
+    unsaved: "Modifications non enregistrées",
+    now: "Maintenant ",
+    unlockToEdit: "déverrouiller pour modifier",
+    tapOrDrag: "toucher ou glisser",
+    manualReadout: "Contrôle manuel actif · appuyez sur Auto pour restaurer",
+    msgBackToAuto: "Retour en Auto ({room} : T{lvl} {temp}).",
+    msgAllBackToAuto: "Toutes les pièces ({count}) sont revenues en Auto.",
+    msgErrAuto: "Erreur retour Auto : {err}",
+    msgErrManualOn: "Erreur activation manuel : {err}",
+    msgNoClimate: "Aucune entité climate configurée.",
+    msgManualSet: "{temp}°C défini sur {room}.",
+    msgErrSet: "Erreur de réglage : {err}",
+    msgAnyOff: "Attention : au moins un thermostat est éteint.",
+    msgUnsavedMulti: "Non enregistré : {rooms} pièces ({days} jours).",
+    msgUnsavedSingle: "Non enregistré sur {days} jour{suffix}.",
+    msgLockedSuffix: " (verrouillé)",
+    msgMissing: "Entités manquantes ({count}) : {preview}",
+    msgInit: "Profil par défaut actif ({count} jour{suffix}) : cliquez sur Initialiser.",
+    msgEditHint: "Mode édition actif : glissez sur les barres.",
+    msgCopiedDay: "Copié sur {label} (cliquez sur Enregistrer).",
+    msgCopiedRoom: "Copié {src} → {dst} ({scope}). Cliquez sur Enregistrer.",
+    msgNoDiff: "Aucune différence : {dst} a déjà le même profil ({scope}).",
+    msgCancelled: "Modifications annulées.",
+    msgSavedMulti: "Enregistré ({rooms} pièces, {days} jours).",
+    msgSavedSingle: "Enregistré ({days} jour{suffix}).",
+    msgErrSave: "Erreur d'enregistrement : {err}",
+  },
+  de: {
+    days: [
+      { key: "lun", num: "1", short: "Mo", full: "Montag" },
+      { key: "mar", num: "2", short: "Di", full: "Dienstag" },
+      { key: "mer", num: "3", short: "Mi", full: "Mittwoch" },
+      { key: "gio", num: "4", short: "Do", full: "Donnerstag" },
+      { key: "ven", num: "5", short: "Fr", full: "Freitag" },
+      { key: "sab", num: "6", short: "Sa", full: "Samstag" },
+      { key: "dom", num: "7", short: "So", full: "Sonntag" },
+    ],
+    defaultTitle: "Thermostat",
+    room: "Raum",
+    selectRoom: "Raum wählen",
+    auto: "Auto",
+    manual: "Manuell",
+    autoTitle: "Automatikmodus",
+    manualTitle: "Manueller Modus",
+    allAuto: "Alle Auto",
+    allAutoTitle: "Alle manuellen Räume auf Automatik zurücksetzen",
+    locked: "Gesperrt",
+    edit: "Bearbeiten",
+    lockTitle: "Sperren zum Scrollen",
+    unlockTitle: "Entsperren zum Bearbeiten",
+    heating: "Heizt",
+    active: "Aktiv",
+    off: "Aus",
+    unavailable: "N/V",
+    avg: "Ø",
+    coldestTitle: "Kältester Raum",
+    manualHeader: "Manueller Modus",
+    dirtyBadge: "Nicht angewandt",
+    activeBadge: "Aktiv",
+    hintDirty: "Übernehmen drücken",
+    hintActive: "Nur dieser Raum bleibt manuell",
+    setpoint: "Aktueller Sollwert",
+    thermostatOne: "Thermostat",
+    thermostatMany: "Thermostate",
+    apply: "Übernehmen",
+    reset: "Zurücksetzen",
+    free: "Frei",
+    freeTitle: "Frei auf T1, T2 oder T3 ziehen",
+    copyDayTo: "Tag kopieren auf:",
+    weekdays: "Mo–Fr",
+    weekend: "Sa–So",
+    all: "Alle",
+    cancel: "Abbrechen",
+    save: "Speichern",
+    saving: "Speichert...",
+    init: "Initialisieren",
+    copyRoomTo: "Raum kopieren auf:",
+    destRoom: "Zielraum",
+    week: "Woche",
+    onlyDay: "Nur {day}",
+    copy: "Kopieren",
+    allRooms: "Alle Räume",
+    zoneThermostats: "Zonen-Thermostate",
+    close: "Schließen",
+    today: "Heute",
+    unsaved: "Ungespeicherte Änderungen",
+    now: "Jetzt ",
+    unlockToEdit: "zum Bearbeiten entsperren",
+    tapOrDrag: "tippen oder ziehen",
+    manualReadout: "Manueller Modus aktiv · Auto zum Wiederherstellen",
+    msgBackToAuto: "Zurück zu Auto ({room}: T{lvl} {temp}).",
+    msgAllBackToAuto: "Alle Räume ({count}) zurück auf Auto.",
+    msgErrAuto: "Fehler bei Auto: {err}",
+    msgErrManualOn: "Fehler bei Manuell: {err}",
+    msgNoClimate: "Keine Climate-Entität konfiguriert.",
+    msgManualSet: "{temp}°C für {room} eingestellt.",
+    msgErrSet: "Einstellungsfehler: {err}",
+    msgAnyOff: "Warnung: mindestens ein Thermostat ist aus.",
+    msgUnsavedMulti: "Ungespeichert: {rooms} Räume ({days} Tage).",
+    msgUnsavedSingle: "Ungespeichert für {days} Tag{suffix}.",
+    msgLockedSuffix: " (gesperrt)",
+    msgMissing: "Fehlende Entitäten ({count}): {preview}",
+    msgInit: "Standardprofil aktiv ({count} Tag{suffix}): Initialisieren drücken.",
+    msgEditHint: "Bearbeitungsmodus: Balken ziehen.",
+    msgCopiedDay: "Kopiert auf {label} (Speichern zum Bestätigen).",
+    msgCopiedRoom: "Kopiert {src} → {dst} ({scope}). Speichern zum Bestätigen.",
+    msgNoDiff: "Kein Unterschied: {dst} hat bereits dasselbe Profil ({scope}).",
+    msgCancelled: "Änderungen verworfen.",
+    msgSavedMulti: "Gespeichert ({rooms} Räume, {days} Tage).",
+    msgSavedSingle: "Gespeichert ({days} Tag{suffix}).",
+    msgErrSave: "Speicherfehler: {err}",
+  },
+};
 
 const DEFAULT_PATTERN = "111111112222333311111111333222222222333333331111";
 
@@ -29,6 +447,21 @@ const ICON_FLAME =
 
 const ICON_CHEVRON =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+const ICON_HAND =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+
+const ICON_AUTO =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+
+const ICON_UP =
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+
+const ICON_DOWN =
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+const ICON_PEN =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
 
 function escapeHtml(str) {
   const amp = String.fromCharCode(38);
@@ -57,15 +490,24 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._config = null;
     this._hass = null;
     this._domBuilt = false;
+    this._lang = "it";
 
     const todayIdx = (new Date().getDay() + 6) % 7;
-    this._selectedDay = DAYS[todayIdx].key;
+    this._selectedDay = I18N.it.days[todayIdx].key;
     this._selectedRoomId = null;
+    this._roomDdOpen = false;
     this._copyRoomScope = "week";
     this._brush = "auto";
     this._viewMode = "all";
     this._locked = true;
     this._roomsModalOpen = false;
+
+    this._manualModeMap = {};
+    this._manualDraftMap = {};
+    this._manualBusy = false;
+    this._manualMsg = "";
+    this._manualMsgType = "";
+    this._manualMsgTimer = null;
 
     this._drafts = {};
     this._dirtyMap = {};
@@ -86,6 +528,19 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._coldestEntityId = null;
   }
 
+  _t(key, vars = {}) {
+    const dict = I18N[this._lang] || I18N.it;
+    let str = dict[key] ?? I18N.it[key] ?? key;
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll(`{${k}}`, String(v));
+    }
+    return str;
+  }
+
+  _days() {
+    return (I18N[this._lang] || I18N.it).days;
+  }
+
   static getConfigElement() {
     return undefined;
   }
@@ -93,7 +548,9 @@ class BptTh345SchedulerCard extends HTMLElement {
   static getStubConfig() {
     return {
       title: "Zona Giorno",
+      language: "it",
       entity_prefix: "input_text.crono_giorno",
+      manual_entity: "input_boolean.manuale_zona_giorno",
       temps: {
         t1: "input_number.t_sleep_giorno",
         t2: "input_number.t_home_giorno",
@@ -109,13 +566,17 @@ class BptTh345SchedulerCard extends HTMLElement {
         { entity: "climate.termostato_cucina", name: "Cucina" },
       ],
       switch_entity: "switch.tasmota2_2",
+      show_manual: true,
+      manual_requires_multi: false,
+      manual_step: 0.5,
+      manual_min: 10,
+      manual_max: 26,
       show_border: true,
       show_header_badge: false,
       show_zone_flame: true,
       show_coldest: true,
       show_coldest_name: true,
       show_heating_badge: true,
-      heating_label: "In riscaldamento",
       start_locked: true,
       auto_lock_on_save: true,
       lcd_mono: false,
@@ -124,7 +585,7 @@ class BptTh345SchedulerCard extends HTMLElement {
 
   _parseDayEntities(src, label) {
     const dayEntities = {};
-    for (const d of DAYS) {
+    for (const d of this._days()) {
       if (src.days && src.days[d.key]) {
         dayEntities[d.key] = src.days[d.key];
       } else if (src.entity_prefix) {
@@ -158,11 +619,12 @@ class BptTh345SchedulerCard extends HTMLElement {
     } else if (typeof src.entity === "string" && src.entity.trim()) {
       roomEntities.push({
         entity: src.entity.trim(),
-        name: typeof src.short_name === "string" && src.short_name.trim()
-          ? src.short_name.trim()
-          : typeof src.name === "string" && src.name.trim()
-          ? src.name.trim()
-          : null,
+        name:
+          typeof src.short_name === "string" && src.short_name.trim()
+            ? src.short_name.trim()
+            : typeof src.name === "string" && src.name.trim()
+            ? src.name.trim()
+            : null,
       });
     } else if (typeof src.current_temp_entity === "string" && src.current_temp_entity.trim()) {
       roomEntities.push({ entity: src.current_temp_entity.trim(), name: null });
@@ -171,6 +633,9 @@ class BptTh345SchedulerCard extends HTMLElement {
   }
 
   setConfig(config) {
+    const reqLang = typeof config.language === "string" ? config.language.toLowerCase().trim() : "it";
+    this._lang = I18N[reqLang] ? reqLang : "it";
+
     const defaultPattern =
       typeof config.default_pattern === "string" && /^[123]{48}$/.test(config.default_pattern)
         ? config.default_pattern
@@ -189,9 +654,10 @@ class BptTh345SchedulerCard extends HTMLElement {
             `Specifica 'entity_prefix' oppure 'days' per la stanza '${item.name || idx + 1}'.`
           );
         }
-        const name = typeof item.name === "string" && item.name.trim()
-          ? item.name.trim()
-          : `Stanza ${idx + 1}`;
+        const name =
+          typeof item.name === "string" && item.name.trim()
+            ? item.name.trim()
+            : `${this._t("room")} ${idx + 1}`;
         let baseId = slugifyId(item.id || name || item.entity_prefix, `room_${idx + 1}`);
         let uniqueId = baseId;
         let suffix = 2;
@@ -214,6 +680,10 @@ class BptTh345SchedulerCard extends HTMLElement {
               : null,
           dayEntities: this._parseDayEntities(item, name),
           room_entities: this._parseRoomEntities(item),
+          manualEntity:
+            typeof item.manual_entity === "string" && item.manual_entity.trim()
+              ? item.manual_entity.trim()
+              : null,
           defaultPattern: roomDefault,
         });
       });
@@ -225,10 +695,14 @@ class BptTh345SchedulerCard extends HTMLElement {
       }
       rooms.push({
         id: "__default__",
-        name: config.title || "Cronotermostato",
+        name: config.title || this._t("defaultTitle"),
         shortName: null,
         dayEntities: this._parseDayEntities(config, config.title || "zona"),
         room_entities: this._parseRoomEntities(config),
+        manualEntity:
+          typeof config.manual_entity === "string" && config.manual_entity.trim()
+            ? config.manual_entity.trim()
+            : null,
         defaultPattern,
       });
     }
@@ -256,8 +730,13 @@ class BptTh345SchedulerCard extends HTMLElement {
       }
     }
 
+    const manualStep = Number(config.manual_step);
+    const manualMin = Number(config.manual_min);
+    const manualMax = Number(config.manual_max);
+
     this._config = {
-      title: config.title || "Cronotermostato",
+      title: config.title || this._t("defaultTitle"),
+      language: this._lang,
       rooms,
       isMultiRoom: rooms.length > 1,
       allZoneEntities,
@@ -284,6 +763,11 @@ class BptTh345SchedulerCard extends HTMLElement {
         off: typeof rawOff === "string" ? rawOff : "OFF",
       },
       switch_entity: config.switch_entity || null,
+      show_manual: config.show_manual !== false,
+      manual_requires_multi: config.manual_requires_multi !== false,
+      manual_step: Number.isFinite(manualStep) && manualStep > 0 ? manualStep : null,
+      manual_min: Number.isFinite(manualMin) ? manualMin : null,
+      manual_max: Number.isFinite(manualMax) ? manualMax : null,
       lcd_mono: Boolean(config.lcd_mono),
       show_border: config.show_border !== false,
       show_copy_bar: config.show_copy_bar !== false,
@@ -294,7 +778,7 @@ class BptTh345SchedulerCard extends HTMLElement {
       show_coldest_name: config.show_coldest_name !== false,
       show_heating_badge: config.show_heating_badge !== false,
       heating_label:
-        typeof config.heating_label === "string" ? config.heating_label : "In riscaldamento",
+        typeof config.heating_label === "string" ? config.heating_label : this._t("heating"),
       bar_height: Number.isFinite(barHeightNum) && barHeightNum >= 48 ? Math.round(barHeightNum) : null,
       start_locked: config.start_locked !== false,
       auto_lock_on_save: config.auto_lock_on_save !== false,
@@ -307,6 +791,7 @@ class BptTh345SchedulerCard extends HTMLElement {
 
     this._locked = this._config.start_locked;
     this._roomsModalOpen = false;
+    this._roomDdOpen = false;
     this._copyRoomScope = "week";
 
     if (this._domBuilt) {
@@ -315,6 +800,8 @@ class BptTh345SchedulerCard extends HTMLElement {
     }
     this._drafts = {};
     this._dirtyMap = {};
+    this._manualModeMap = {};
+    this._manualDraftMap = {};
     this._lastSig = "";
 
     this._buildDom();
@@ -363,6 +850,10 @@ class BptTh345SchedulerCard extends HTMLElement {
     if (this._statusTimer) {
       clearTimeout(this._statusTimer);
       this._statusTimer = null;
+    }
+    if (this._manualMsgTimer) {
+      clearTimeout(this._manualMsgTimer);
+      this._manualMsgTimer = null;
     }
     if (this._mediaQuery && this._onThemeChange) {
       if (this._mediaQuery.removeEventListener) {
@@ -418,6 +909,330 @@ class BptTh345SchedulerCard extends HTMLElement {
 
   _currentRoom() {
     return this._getRoomById(this._selectedRoomId);
+  }
+
+  _isManualAvailable() {
+    if (!this._config?.show_manual) return false;
+    if (!this._config.manual_requires_multi) return true;
+    if (!this._config.switch_entity) return true;
+    return this._hass?.states?.[this._config.switch_entity]?.state === "on";
+  }
+
+  _isRoomManual(roomId = this._selectedRoomId) {
+    const room = this._getRoomById(roomId);
+    if (!room) return false;
+    if (room.manualEntity && this._hass?.states?.[room.manualEntity]) {
+      return this._hass.states[room.manualEntity].state === "on";
+    }
+    return Boolean(this._manualModeMap[roomId]);
+  }
+
+  _getRoomClimateEntities(room = this._currentRoom()) {
+    if (!room?.room_entities?.length) return [];
+    return room.room_entities
+      .map((re) => re.entity)
+      .filter((eid) => eid.startsWith("climate."));
+  }
+
+  _getManualBounds(room = this._currentRoom()) {
+    const clims = this._getRoomClimateEntities(room);
+    const firstObj = clims.length ? this._hass?.states?.[clims[0]] : null;
+    const step =
+      this._config.manual_step ??
+      (Number.isFinite(Number(firstObj?.attributes?.target_temp_step))
+        ? Number(firstObj.attributes.target_temp_step)
+        : 0.5);
+    const min =
+      this._config.manual_min ??
+      (Number.isFinite(Number(firstObj?.attributes?.min_temp))
+        ? Number(firstObj.attributes.min_temp)
+        : 5);
+    const max =
+      this._config.manual_max ??
+      (Number.isFinite(Number(firstObj?.attributes?.max_temp))
+        ? Number(firstObj.attributes.max_temp)
+        : 30);
+    return { step, min, max };
+  }
+
+  _getRoomCurrentSetpoint(room = this._currentRoom()) {
+    const clims = this._getRoomClimateEntities(room);
+    if (!clims.length) return null;
+    const vals = [];
+    for (const eid of clims) {
+      const t = parseFloat(this._hass?.states?.[eid]?.attributes?.temperature);
+      if (Number.isFinite(t)) vals.push(t);
+    }
+    if (!vals.length) return null;
+    return vals[0];
+  }
+
+  _roundToStep(val, step) {
+    if (!Number.isFinite(step) || step <= 0) return Math.round(val * 10) / 10;
+    return Math.round(val / step) * step;
+  }
+
+  _setManualMsg(msg, type = "info", durationMs = 3500) {
+    this._manualMsg = msg;
+    this._manualMsgType = type;
+    if (this._manualMsgTimer) clearTimeout(this._manualMsgTimer);
+    this._renderManualPanel();
+    if (durationMs > 0) {
+      this._manualMsgTimer = setTimeout(() => {
+        this._manualMsg = "";
+        this._manualMsgType = "";
+        this._renderManualPanel();
+      }, durationMs);
+    }
+  }
+
+  async _setRoomMode(mode) {
+    const room = this._currentRoom();
+    if (!room || this._manualBusy) return;
+    const isNowManual = this._isRoomManual(room.id);
+
+    if (mode === "manual") {
+      if (isNowManual) return;
+      this._manualDraftMap[room.id] = undefined;
+      this._manualModeMap[room.id] = true;
+      if (room.manualEntity && this._hass?.states?.[room.manualEntity]) {
+        this._manualBusy = true;
+        try {
+          await this._hass.callService("input_boolean", "turn_on", {
+            entity_id: room.manualEntity,
+          });
+        } catch (err) {
+          this._setManualMsg(this._t("msgErrManualOn", { err: err?.message || err }), "err", 5000);
+        } finally {
+          this._manualBusy = false;
+        }
+      }
+      this._renderManualUi();
+      this._renderRoomSelector();
+      return;
+    }
+
+    this._manualModeMap[room.id] = false;
+    delete this._manualDraftMap[room.id];
+
+    const todayPattern = this._getDraftPattern(this._todayKey(), room.id);
+    const nowLevel = todayPattern[this._nowSlot()] || "1";
+    const tInfo = this._resolveTemp(nowLevel);
+    const clims = this._getRoomClimateEntities(room);
+
+    this._manualBusy = true;
+    try {
+      if (room.manualEntity && this._hass?.states?.[room.manualEntity]) {
+        await this._hass.callService("input_boolean", "turn_off", {
+          entity_id: room.manualEntity,
+        });
+      }
+      if (clims.length && Number.isFinite(tInfo.num)) {
+        await this._hass.callService("climate", "set_temperature", {
+          entity_id: clims,
+          temperature: tInfo.num,
+        });
+      }
+      this._setStatus(
+        this._t("msgBackToAuto", { room: room.name, lvl: nowLevel, temp: tInfo.text }),
+        "ok",
+        3000
+      );
+    } catch (err) {
+      this._setStatus(this._t("msgErrAuto", { err: err?.message || err }), "err", 5000);
+    } finally {
+      this._manualBusy = false;
+      this._lastSig = this._computeHassSignature();
+      this._refresh(true);
+    }
+  }
+
+  async _resetAllRoomsToAuto() {
+    if (this._manualBusy) return;
+    const manualRooms = this._config.rooms.filter((r) => this._isRoomManual(r.id));
+    if (!manualRooms.length) return;
+
+    this._manualBusy = true;
+    this._renderRoomSelector();
+    const todayKey = this._todayKey();
+    const nowSlot = this._nowSlot();
+
+    try {
+      for (const room of manualRooms) {
+        this._manualModeMap[room.id] = false;
+        delete this._manualDraftMap[room.id];
+
+        if (room.manualEntity && this._hass?.states?.[room.manualEntity]) {
+          await this._hass.callService("input_boolean", "turn_off", {
+            entity_id: room.manualEntity,
+          });
+        }
+
+        const todayPattern = this._getDraftPattern(todayKey, room.id);
+        const nowLevel = todayPattern[nowSlot] || "1";
+        const tInfo = this._resolveTemp(nowLevel);
+        const clims = this._getRoomClimateEntities(room);
+
+        if (clims.length && Number.isFinite(tInfo.num)) {
+          await this._hass.callService("climate", "set_temperature", {
+            entity_id: clims,
+            temperature: tInfo.num,
+          });
+        }
+      }
+
+      this._setStatus(
+        this._t("msgAllBackToAuto", { count: manualRooms.length }),
+        "ok",
+        3200
+      );
+    } catch (err) {
+      this._setStatus(this._t("msgErrAuto", { err: err?.message || err }), "err", 5000);
+    } finally {
+      this._manualBusy = false;
+      this._lastSig = this._computeHassSignature();
+      this._refresh(true);
+    }
+  }
+
+  _stepManualTemp(deltaDir) {
+    const room = this._currentRoom();
+    if (!room) return;
+    const { step, min, max } = this._getManualBounds(room);
+    const curSetpoint = this._getRoomCurrentSetpoint(room);
+    const base =
+      typeof this._manualDraftMap[room.id] === "number"
+        ? this._manualDraftMap[room.id]
+        : Number.isFinite(curSetpoint)
+        ? curSetpoint
+        : 20.0;
+    const next = Math.min(max, Math.max(min, this._roundToStep(base + deltaDir * step, step)));
+    this._manualDraftMap[room.id] = Number(next.toFixed(1));
+    this._renderManualPanel();
+  }
+
+  async _applyManualTemp() {
+    const room = this._currentRoom();
+    if (!room || this._manualBusy) return;
+    const clims = this._getRoomClimateEntities(room);
+    if (!clims.length) {
+      this._setManualMsg(this._t("msgNoClimate"), "err", 4000);
+      return;
+    }
+    const targetVal = this._manualDraftMap[room.id];
+    if (typeof targetVal !== "number") return;
+
+    this._manualBusy = true;
+    this._renderManualPanel();
+    try {
+      if (room.manualEntity && this._hass?.states?.[room.manualEntity]) {
+        await this._hass.callService("input_boolean", "turn_on", {
+          entity_id: room.manualEntity,
+        });
+      }
+      this._manualModeMap[room.id] = true;
+      await this._hass.callService("climate", "set_temperature", {
+        entity_id: clims,
+        temperature: targetVal,
+      });
+      delete this._manualDraftMap[room.id];
+      this._setManualMsg(
+        this._t("msgManualSet", { temp: targetVal.toFixed(1), room: room.name }),
+        "ok",
+        3500
+      );
+    } catch (err) {
+      this._setManualMsg(this._t("msgErrSet", { err: err?.message || err }), "err", 6000);
+    } finally {
+      this._manualBusy = false;
+      this._renderManualPanel();
+      this._renderRoomSelector();
+    }
+  }
+
+  _resetManualDraft() {
+    const room = this._currentRoom();
+    if (!room) return;
+    delete this._manualDraftMap[room.id];
+    this._manualMsg = "";
+    this._renderManualPanel();
+  }
+
+  _renderManualUi() {
+    if (!this._elModeToggle) return;
+    const avail = this._isManualAvailable();
+    const room = this._currentRoom();
+    const isManual = avail && room ? this._isRoomManual(room.id) : false;
+
+    this._elModeToggle.hidden = !avail;
+    this._elBtnModeAuto.classList.toggle("active", !isManual);
+    this._elBtnModeManual.classList.toggle("active", isManual);
+
+    this._elCard.classList.toggle("is-manual", isManual);
+    this._elLockBtn.hidden = isManual;
+    this._elDaySelector.hidden = isManual;
+    this._elAutoView.hidden = isManual;
+    this._elManualView.hidden = !isManual;
+    this._elControlsRow.hidden = isManual;
+
+    if (isManual) {
+      this._elActionsWrap.hidden = true;
+      this._renderManualPanel();
+    } else {
+      this._renderFooter();
+    }
+  }
+
+  _renderManualPanel() {
+    if (!this._elManualView || this._elManualView.hidden) return;
+    const room = this._currentRoom();
+    if (!room) return;
+
+    const clims = this._getRoomClimateEntities(room);
+    const curSetpoint = this._getRoomCurrentSetpoint(room);
+    const hasDraft = typeof this._manualDraftMap[room.id] === "number";
+    const shownVal = hasDraft
+      ? this._manualDraftMap[room.id]
+      : Number.isFinite(curSetpoint)
+      ? curSetpoint
+      : 20.0;
+
+    this._elManualTitle.innerHTML = `${ICON_HAND}<span>${escapeHtml(this._t("manualHeader"))} · ${escapeHtml(room.name)}</span>`;
+    this._elManualTemp.textContent = `${shownVal.toFixed(1)}°C`;
+
+    if (hasDraft) {
+      this._elManualBadge.textContent = this._t("dirtyBadge");
+      this._elManualBadge.className = "manual-state-badge dirty";
+      this._elManualHint.textContent = this._t("hintDirty");
+    } else {
+      this._elManualBadge.textContent = this._t("activeBadge");
+      this._elManualBadge.className = "manual-state-badge";
+      this._elManualHint.textContent = this._t("hintActive");
+    }
+
+    const spText = Number.isFinite(curSetpoint) ? `${curSetpoint.toFixed(1)}°C` : "--.-°C";
+    const thUnit = clims.length === 1 ? this._t("thermostatOne") : this._t("thermostatMany");
+    this._elManualCurrent.textContent = `${this._t("setpoint")}: ${spText} (${clims.length} ${thUnit})`;
+
+    this._elBtnManualApply.textContent = this._config.isMultiRoom
+      ? `${this._t("apply")} ${room.name}`
+      : this._t("apply");
+    this._elBtnManualApply.disabled = this._manualBusy || !hasDraft || !clims.length;
+    this._elBtnManualReset.disabled = this._manualBusy || !hasDraft;
+
+    const anyOff = clims.some((eid) => this._hass?.states?.[eid]?.state === "off");
+    if (this._manualMsg) {
+      this._elManualMsg.hidden = false;
+      this._elManualMsg.textContent = this._manualMsg;
+      this._elManualMsg.className = `manual-msg ${this._manualMsgType}`;
+    } else if (anyOff) {
+      this._elManualMsg.hidden = false;
+      this._elManualMsg.textContent = this._t("msgAnyOff");
+      this._elManualMsg.className = "manual-msg warn";
+    } else {
+      this._elManualMsg.hidden = true;
+      this._elManualMsg.textContent = "";
+    }
   }
 
   _getDirtySet(roomId, create = false) {
@@ -486,7 +1301,7 @@ class BptTh345SchedulerCard extends HTMLElement {
   }
 
   _todayKey() {
-    return DAYS[(new Date().getDay() + 6) % 7].key;
+    return this._days()[(new Date().getDay() + 6) % 7].key;
   }
 
   _nowSlot() {
@@ -517,7 +1332,10 @@ class BptTh345SchedulerCard extends HTMLElement {
   _computeHassSignature() {
     const parts = [this._isDarkMode() ? "dark" : "light"];
     for (const room of this._config.rooms) {
-      for (const d of DAYS) {
+      if (room.manualEntity) {
+        parts.push(`m:${room.manualEntity}=${this._hass.states[room.manualEntity]?.state ?? ""}`);
+      }
+      for (const d of this._days()) {
         const eid = room.dayEntities[d.key];
         parts.push(this._hass.states[eid]?.state ?? "__MISSING__");
       }
@@ -557,7 +1375,7 @@ class BptTh345SchedulerCard extends HTMLElement {
   _getUninitializedEntries() {
     const out = [];
     for (const room of this._config.rooms) {
-      for (const d of DAYS) {
+      for (const d of this._days()) {
         const s = this._getSavedState(d.key, room.id);
         if (!s.valid && !s.missing) {
           out.push({ room, dayKey: d.key });
@@ -570,7 +1388,7 @@ class BptTh345SchedulerCard extends HTMLElement {
   _getMissingEntities() {
     const missing = [];
     for (const room of this._config.rooms) {
-      for (const d of DAYS) {
+      for (const d of this._days()) {
         const eid = room.dayEntities[d.key];
         if (!this._hass?.states?.[eid]) {
           missing.push(eid);
@@ -633,7 +1451,7 @@ class BptTh345SchedulerCard extends HTMLElement {
           tempText: "--.-°C",
           targetText: null,
           hvacAction: "",
-          stateText: "Non disp.",
+          stateText: this._t("unavailable"),
           isHeating: false,
         });
         continue;
@@ -645,9 +1463,9 @@ class BptTh345SchedulerCard extends HTMLElement {
       const hvacAction = isClimate ? String(obj.attributes?.hvac_action || "") : "";
       const isHeating = hvacAction === "heating";
       let stateText = obj.state;
-      if (isHeating) stateText = "In riscaldamento";
-      else if (obj.state === "heat") stateText = "Attivo";
-      else if (obj.state === "off") stateText = "Spento";
+      if (isHeating) stateText = this._t("heating");
+      else if (obj.state === "heat") stateText = this._t("active");
+      else if (obj.state === "off") stateText = this._t("off");
 
       details.push({
         entityId: re.entity,
@@ -697,9 +1515,7 @@ class BptTh345SchedulerCard extends HTMLElement {
       avgNum,
       avgText,
       primaryEntityId: entities[0].entity,
-      primaryTitle: isGroup
-        ? `Clicca per aprire tutti i termostati (${tooltipParts.join(" · ")})`
-        : `Apri ${details[0]?.name || entities[0].entity}`,
+      primaryTitle: tooltipParts.join(" · "),
       coldest: coldest
         ? {
             entityId: coldest.entityId,
@@ -822,7 +1638,10 @@ class BptTh345SchedulerCard extends HTMLElement {
           --c-t3: #ef4444;
           --accent: #38bdf8;
           --accent-soft: rgba(56, 189, 248, 0.18);
-          --accent-border: rgba(56, 189, 248, 0.60);
+          --accent-border: rgba(56, 189, 248, 0.65);
+          --manual-ink: #fb923c;
+          --manual-bg: rgba(249, 115, 22, 0.18);
+          --manual-border: rgba(249, 115, 22, 0.65);
           --ok: #4ade80;
           --ok-bg: rgba(74, 222, 128, 0.16);
           --ok-border: rgba(74, 222, 128, 0.35);
@@ -870,7 +1689,10 @@ class BptTh345SchedulerCard extends HTMLElement {
           --c-t3: #dc2626;
           --accent: #0284c7;
           --accent-soft: rgba(2, 132, 199, 0.14);
-          --accent-border: rgba(2, 132, 199, 0.60);
+          --accent-border: rgba(2, 132, 199, 0.65);
+          --manual-ink: #c2410c;
+          --manual-bg: rgba(234, 88, 12, 0.14);
+          --manual-border: rgba(234, 88, 12, 0.60);
           --ok: #15803d;
           --ok-bg: rgba(22, 163, 74, 0.13);
           --ok-border: rgba(22, 163, 74, 0.40);
@@ -943,18 +1765,19 @@ class BptTh345SchedulerCard extends HTMLElement {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 8px;
+          gap: 6px;
           margin-bottom: 10px;
-          flex-wrap: wrap;
+          flex-wrap: nowrap;
         }
         .title-wrap {
           display: flex;
           align-items: center;
-          gap: 7px;
+          gap: 5px;
           min-width: 0;
+          flex: 1 1 auto;
         }
         .zone-title {
-          font-size: 22px;
+          font-size: clamp(17px, 4.5vw, 22px);
           font-weight: 800;
           line-height: 1.15;
           letter-spacing: -0.2px;
@@ -972,16 +1795,17 @@ class BptTh345SchedulerCard extends HTMLElement {
           cursor: pointer;
         }
         .zone-flame svg {
-          width: 20px;
-          height: 20px;
+          width: 17px;
+          height: 17px;
           display: block;
           animation: flamePulse 1.6s ease-in-out infinite;
         }
         .top-badges {
           display: flex;
           align-items: center;
-          gap: 6px;
-          flex-wrap: wrap;
+          gap: 4px;
+          flex-wrap: nowrap;
+          flex-shrink: 0;
         }
         .badge {
           font-size: 11px;
@@ -1002,6 +1826,63 @@ class BptTh345SchedulerCard extends HTMLElement {
           background: var(--off-bg);
           color: var(--off-ink);
           border: 1px solid var(--off-border);
+        }
+
+        /* Pulsante Auto / Manuale a pillola arrotondata e dinamico */
+        .mode-toggle {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          padding: 2px;
+          border: 1px solid var(--btn-border);
+          border-radius: 999px;
+          background: var(--btn-bg);
+          box-sizing: border-box;
+        }
+        .mode-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          border: 1px solid transparent;
+          border-radius: 999px;
+          background: transparent;
+          color: var(--text-muted);
+          font-family: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.2;
+          padding: 3px 9px;
+          cursor: pointer;
+          white-space: nowrap;
+          transition:
+            background-color 0.22s ease,
+            color 0.22s ease,
+            border-color 0.22s ease,
+            box-shadow 0.22s ease,
+            transform 0.14s ease;
+        }
+        .mode-btn:hover:not(.active) {
+          background: var(--btn-hover);
+          color: var(--text-main);
+        }
+        .mode-btn:active {
+          transform: scale(0.95);
+        }
+        .mode-btn.active {
+          background: var(--accent-soft);
+          color: var(--accent);
+          border-color: var(--accent-border);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+        .mode-btn.manual-btn.active {
+          background: var(--manual-bg);
+          color: var(--manual-ink);
+          border-color: var(--manual-border);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+        .mode-btn svg {
+          display: block;
+          flex-shrink: 0;
         }
 
         .lock-btn {
@@ -1033,7 +1914,6 @@ class BptTh345SchedulerCard extends HTMLElement {
           flex-shrink: 0;
         }
 
-        /* Selettore stanza a tendina */
         .room-selector-row {
           display: flex;
           align-items: center;
@@ -1053,7 +1933,171 @@ class BptTh345SchedulerCard extends HTMLElement {
           flex: 1;
           min-width: 0;
         }
-        .room-select,
+
+        /* Menu a tendina custom per le stanze con badge SVG */
+        .room-dd {
+          position: relative;
+          flex: 1;
+          min-width: 0;
+        }
+        .room-dd-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          background: var(--btn-bg);
+          color: var(--text-main);
+          border: 1px solid var(--btn-border);
+          border-radius: 10px;
+          padding: 6px 10px;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.3;
+          cursor: pointer;
+          transition: background 0.14s, border-color 0.14s;
+          box-sizing: border-box;
+        }
+        .room-dd-btn:hover,
+        .room-dd.open .room-dd-btn {
+          background: var(--btn-hover);
+          border-color: var(--accent-border);
+        }
+        .room-dd-main {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+          overflow: hidden;
+        }
+        .room-dd-name {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .room-dd-temp {
+          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+          font-size: 12px;
+          font-weight: 700;
+          color: var(--text-muted);
+          margin-left: auto;
+          flex-shrink: 0;
+        }
+        .room-dd-dirty {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--warn);
+          flex-shrink: 0;
+        }
+        .room-dd-chevron {
+          display: flex;
+          align-items: center;
+          color: var(--text-muted);
+          transition: transform 0.18s ease;
+          flex-shrink: 0;
+        }
+        .room-dd.open .room-dd-chevron {
+          transform: rotate(180deg);
+        }
+        .room-icon-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 20px;
+          height: 20px;
+          border-radius: 999px;
+          flex-shrink: 0;
+        }
+        .room-icon-pill.heat {
+          color: var(--zone-heat-ink);
+          background: var(--heat-bg);
+          border: 1px solid var(--heat-border);
+        }
+        .room-icon-pill.heat svg {
+          width: 11px;
+          height: 11px;
+          animation: flamePulse 1.6s ease-in-out infinite;
+        }
+        .room-icon-pill.manual {
+          color: var(--manual-ink);
+          background: var(--manual-bg);
+          border: 1px solid var(--manual-border);
+        }
+        .room-icon-pill.manual svg {
+          width: 11px;
+          height: 11px;
+        }
+        .room-dd-menu {
+          position: absolute;
+          top: calc(100% + 5px);
+          left: 0;
+          right: 0;
+          z-index: 50;
+          background: var(--modal-bg);
+          border: 1px solid var(--modal-border);
+          border-radius: 12px;
+          padding: 5px;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .room-dd-opt {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 9px;
+          border: 1px solid transparent;
+          border-radius: 8px;
+          background: transparent;
+          color: var(--text-main);
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          text-align: left;
+          transition: background 0.12s, border-color 0.12s;
+          box-sizing: border-box;
+        }
+        .room-dd-opt:hover {
+          background: var(--btn-hover);
+        }
+        .room-dd-opt.selected {
+          background: var(--accent-soft);
+          border-color: var(--accent-border);
+        }
+
+        .all-auto-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          flex-shrink: 0;
+          white-space: nowrap;
+          border: 1px solid var(--accent-border);
+          background: var(--accent-soft);
+          color: var(--accent);
+          border-radius: 999px;
+          padding: 5px 10px;
+          font-family: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.2;
+          cursor: pointer;
+          transition: background 0.14s ease, transform 0.1s ease;
+        }
+        .all-auto-btn:hover:not(:disabled) {
+          background: var(--btn-hover);
+        }
+        .all-auto-btn:active:not(:disabled) {
+          transform: scale(0.95);
+        }
+        .all-auto-btn:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
         .copy-room-select {
           width: 100%;
           appearance: none;
@@ -1061,32 +2105,24 @@ class BptTh345SchedulerCard extends HTMLElement {
           background: var(--btn-bg);
           color: var(--text-main);
           border: 1px solid var(--btn-border);
-          border-radius: 9px;
-          padding: 6px 30px 6px 10px;
+          border-radius: 8px;
+          padding: 5px 26px 5px 8px;
           font-family: inherit;
-          font-size: 13px;
+          font-size: 11px;
           font-weight: 700;
           line-height: 1.3;
           cursor: pointer;
           transition: background 0.12s, border-color 0.12s;
           box-sizing: border-box;
         }
-        .copy-room-select {
-          padding: 5px 26px 5px 8px;
-          font-size: 11px;
-          border-radius: 8px;
-        }
-        .room-select:hover,
         .copy-room-select:hover {
           background: var(--btn-hover);
           border-color: var(--accent-border);
         }
-        .room-select:focus,
         .copy-room-select:focus {
           outline: none;
           border-color: var(--accent);
         }
-        .room-select option,
         .copy-room-select option {
           background-color: var(--select-opt-bg);
           color: var(--select-opt-ink);
@@ -1182,6 +2218,10 @@ class BptTh345SchedulerCard extends HTMLElement {
         ha-card.is-editing .lcd-screen {
           border-color: var(--accent-border);
           box-shadow: 0 0 0 2px var(--accent-soft), var(--lcd-shadow);
+        }
+        ha-card.is-manual .lcd-screen {
+          border-color: var(--manual-border);
+          box-shadow: 0 0 0 2px var(--manual-bg), var(--lcd-shadow);
         }
 
         .lcd-header {
@@ -1291,6 +2331,135 @@ class BptTh345SchedulerCard extends HTMLElement {
         .lcd-readout strong {
           color: var(--lcd-ink);
         }
+
+        .manual-view {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding-top: 8px;
+          border-top: 1px dashed var(--border-subtle);
+        }
+        .manual-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .manual-title {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 800;
+          color: var(--manual-ink);
+        }
+        .manual-state-badge {
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--lcd-muted);
+        }
+        .manual-state-badge.dirty {
+          color: var(--manual-ink);
+        }
+        .manual-control {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 18px;
+          padding: 6px 0;
+        }
+        .manual-temp-box {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+        }
+        .manual-temp {
+          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+          font-size: 38px;
+          font-weight: 800;
+          line-height: 1;
+          color: var(--lcd-ink);
+        }
+        .manual-hint {
+          font-size: 11.5px;
+          font-weight: 600;
+          color: var(--lcd-muted);
+        }
+        .manual-arrows {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .arrow-btn {
+          width: 48px;
+          height: 36px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 10px;
+          border: 1px solid var(--btn-border);
+          background: var(--btn-bg);
+          color: var(--lcd-ink);
+          cursor: pointer;
+          transition: background 0.12s, border-color 0.12s;
+        }
+        .arrow-btn:hover {
+          background: var(--btn-hover);
+          border-color: var(--manual-border);
+        }
+        .manual-current {
+          text-align: center;
+          font-size: 12px;
+          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+          color: var(--lcd-muted);
+        }
+        .manual-actions {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .btn-manual-apply {
+          border: none;
+          border-radius: 9px;
+          padding: 7px 14px;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          font-family: inherit;
+          background: var(--manual-ink);
+          color: #ffffff;
+        }
+        .btn-manual-apply:disabled {
+          opacity: 0.35;
+          cursor: default;
+        }
+        .btn-manual-reset {
+          background: transparent;
+          color: var(--btn-text);
+          border: 1px solid var(--btn-border);
+          border-radius: 9px;
+          padding: 7px 12px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+        }
+        .btn-manual-reset:disabled {
+          opacity: 0.35;
+          cursor: default;
+        }
+        .manual-msg {
+          text-align: center;
+          font-size: 11.5px;
+          font-weight: 700;
+        }
+        .manual-msg.ok { color: var(--ok); }
+        .manual-msg.err { color: var(--danger); }
+        .manual-msg.warn { color: var(--warn); }
 
         .chart-grid {
           display: grid;
@@ -1576,7 +2745,6 @@ class BptTh345SchedulerCard extends HTMLElement {
         .status-line.err { color: var(--danger); }
         .status-line.warn { color: var(--warn); }
 
-        /* Popup elenco termostati della zona */
         .rooms-backdrop {
           position: fixed;
           inset: 0;
@@ -1680,10 +2848,21 @@ class BptTh345SchedulerCard extends HTMLElement {
           color: var(--zone-heat-ink);
         }
 
+        .zoom-short { display: none; }
+        .free-ico { display: none; }
+        .free-ico svg { display: block; }
+
+        /* Adattamento schermi stretti / telefono: tiene "Auto", toglie "Manuale" e testo lucchetto */
         @media (max-width: 520px) {
           ha-card { padding: 12px; }
           .zone-title { font-size: 19px; }
           .zone-flame svg { width: 17px; height: 17px; }
+          .mode-btn.manual-btn .mode-lbl { display: none; }
+          .mode-btn { padding: 3px 7px; }
+          .mode-btn.manual-btn { padding: 3px 7px; }
+          .lock-btn span { display: none; }
+          .lock-btn { padding: 4px 7px; }
+          .badge { padding: 3px 7px; font-size: 10.5px; }
           .lcd-time-temp { gap: 4px; flex-wrap: nowrap; }
           .lcd-clock-wrap { gap: 4px; }
           .lcd-temps-right { gap: 6px; }
@@ -1696,7 +2875,19 @@ class BptTh345SchedulerCard extends HTMLElement {
           .lcd-readout { text-align: left; }
           .bars { height: calc(var(--bar-height, 92px) - 8px); gap: 1px; }
           .day-btn .d-name { font-size: 11px; }
-          .pill-btn { padding: 5px 6px; font-size: 10.5px; }
+          .controls-row { flex-wrap: nowrap; gap: 4px; }
+          .pill-group { flex-wrap: nowrap; gap: 3px; }
+          .brush-lvl { display: none; }
+          .zoom-full { display: none; }
+          .zoom-short { display: inline; }
+          .pill-btn { padding: 5px 5.5px; font-size: 10.5px; gap: 3px; white-space: nowrap; }
+        }
+
+        /* Schermi molto piccoli (<= 420px): sostituisce "Libero" con icona matita */
+        @media (max-width: 420px) {
+          .free-lbl { display: none; }
+          .free-ico { display: inline-flex; align-items: center; }
+          .free-btn { padding: 5px 6px; }
         }
       </style>
 
@@ -1704,21 +2895,30 @@ class BptTh345SchedulerCard extends HTMLElement {
         <div class="topbar">
           <div class="title-wrap">
             <div class="zone-title" id="zoneTitle"></div>
-            <span class="zone-flame" id="zoneFlame" hidden aria-label="Almeno un termostato in riscaldamento">${ICON_FLAME}</span>
+            <span class="zone-flame" id="zoneFlame" hidden aria-label="${escapeHtml(this._t("heating"))}">${ICON_FLAME}</span>
           </div>
           <div class="top-badges">
             <span class="badge" id="activeBandBadge" hidden></span>
             <span class="badge" id="switchBadge" hidden></span>
+            <div class="mode-toggle" id="modeToggle" hidden>
+              <button type="button" class="mode-btn" id="btnModeAuto" title="${escapeHtml(this._t("autoTitle"))}">${ICON_AUTO}<span class="mode-lbl">${escapeHtml(this._t("auto"))}</span></button>
+              <button type="button" class="mode-btn manual-btn" id="btnModeManual" title="${escapeHtml(this._t("manualTitle"))}">${ICON_HAND}<span class="mode-lbl">${escapeHtml(this._t("manual"))}</span></button>
+            </div>
             <button type="button" class="lock-btn" id="lockBtn" aria-pressed="false"></button>
           </div>
         </div>
 
         <div class="room-selector-row" id="roomSelectorRow" hidden>
-          <span class="room-selector-label">Stanza</span>
-          <div class="select-wrap">
-            <select class="room-select" id="roomSelect" aria-label="Seleziona stanza"></select>
-            <span class="select-chevron">${ICON_CHEVRON}</span>
+          <span class="room-selector-label">${escapeHtml(this._t("room"))}</span>
+          <div class="room-dd" id="roomDropdown">
+            <button type="button" class="room-dd-btn" id="roomDdBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="${escapeHtml(this._t("selectRoom"))}">
+              <span class="room-dd-main" id="roomDdMain"></span>
+              <span class="room-dd-temp" id="roomDdTemp"></span>
+              <span class="room-dd-chevron">${ICON_CHEVRON}</span>
+            </button>
+            <div class="room-dd-menu" id="roomDdMenu" role="listbox" hidden></div>
           </div>
+          <button type="button" class="all-auto-btn" id="btnAllAuto" hidden title="${escapeHtml(this._t("allAutoTitle"))}"></button>
         </div>
 
         <div class="day-selector" id="daySelector"></div>
@@ -1728,34 +2928,59 @@ class BptTh345SchedulerCard extends HTMLElement {
             <div class="lcd-time-temp">
               <div class="lcd-clock-wrap">
                 <span class="lcd-clock" id="lcdClock">--:--</span>
-                <span class="heating-badge" id="heatingBadge" hidden>${ICON_FLAME}<span class="heating-label" id="heatingLabel">In riscaldamento</span></span>
+                <span class="heating-badge" id="heatingBadge" hidden>${ICON_FLAME}<span class="heating-label" id="heatingLabel">${escapeHtml(this._t("heating"))}</span></span>
               </div>
               <div class="lcd-temps-right">
-                <span class="lcd-temp" id="lcdTemp" hidden title="Temperatura">
-                  <span class="avg-badge" id="avgBadge">AVG</span><span id="lcdTempVal"></span>
+                <span class="lcd-temp" id="lcdTemp" hidden>
+                  <span class="avg-badge" id="avgBadge">${escapeHtml(this._t("avg"))}</span><span id="lcdTempVal"></span>
                 </span>
-                <span class="lcd-coldest" id="lcdColdest" hidden title="Stanza più fredda"></span>
+                <span class="lcd-coldest" id="lcdColdest" hidden title="${escapeHtml(this._t("coldestTitle"))}"></span>
               </div>
             </div>
             <div class="lcd-readout" id="lcdReadout"></div>
           </div>
 
-          <div class="chart-grid">
-            <div class="y-axis">
-              <span>T3</span>
-              <span>T2</span>
-              <span>T1</span>
+          <div id="autoView">
+            <div class="chart-grid">
+              <div class="y-axis">
+                <span>T3</span>
+                <span>T2</span>
+                <span>T1</span>
+              </div>
+              <div class="bars" id="bars"></div>
             </div>
-            <div class="bars" id="bars"></div>
+
+            <div class="x-axis-wrap">
+              <div></div>
+              <div class="x-axis" id="xAxis"></div>
+            </div>
           </div>
 
-          <div class="x-axis-wrap">
-            <div></div>
-            <div class="x-axis" id="xAxis"></div>
+          <div class="manual-view" id="manualView" hidden>
+            <div class="manual-top">
+              <span class="manual-title" id="manualTitle"></span>
+              <span class="manual-state-badge" id="manualBadge"></span>
+            </div>
+            <div class="manual-control">
+              <div class="manual-temp-box">
+                <span class="manual-temp" id="manualTemp">--.-°C</span>
+                <span class="manual-hint" id="manualHint"></span>
+              </div>
+              <div class="manual-arrows">
+                <button type="button" class="arrow-btn" id="btnManualUp" aria-label="+">${ICON_UP}</button>
+                <button type="button" class="arrow-btn" id="btnManualDown" aria-label="-">${ICON_DOWN}</button>
+              </div>
+            </div>
+            <div class="manual-current" id="manualCurrent"></div>
+            <div class="manual-actions">
+              <button type="button" class="btn-manual-apply" id="btnManualApply">${escapeHtml(this._t("apply"))}</button>
+              <button type="button" class="btn-manual-reset" id="btnManualReset">${escapeHtml(this._t("reset"))}</button>
+            </div>
+            <div class="manual-msg" id="manualMsg" hidden></div>
           </div>
         </div>
 
-        <div class="controls-row">
+        <div class="controls-row" id="controlsRow">
           <div class="pill-group" id="brushGroup"></div>
           <div class="pill-group" id="zoomGroup"></div>
         </div>
@@ -1763,28 +2988,28 @@ class BptTh345SchedulerCard extends HTMLElement {
         <div class="actions-wrap" id="actionsWrap">
           <div class="actions-row" id="actionsRow">
             <div class="pill-group" id="copyGroup">
-              <span class="copy-label">Copia giorno su:</span>
-              <button type="button" class="pill-btn" data-copy="weekdays">Lun–Ven</button>
-              <button type="button" class="pill-btn" data-copy="weekend">Sab–Dom</button>
-              <button type="button" class="pill-btn" data-copy="all">Tutti</button>
+              <span class="copy-label">${escapeHtml(this._t("copyDayTo"))}</span>
+              <button type="button" class="pill-btn" data-copy="weekdays">${escapeHtml(this._t("weekdays"))}</button>
+              <button type="button" class="pill-btn" data-copy="weekend">${escapeHtml(this._t("weekend"))}</button>
+              <button type="button" class="pill-btn" data-copy="all">${escapeHtml(this._t("all"))}</button>
             </div>
             <div class="save-group">
-              <button type="button" class="btn-cancel" id="btnCancel" disabled>Annulla</button>
-              <button type="button" class="btn-save" id="btnSave" disabled>Salva</button>
+              <button type="button" class="btn-cancel" id="btnCancel" disabled>${escapeHtml(this._t("cancel"))}</button>
+              <button type="button" class="btn-save" id="btnSave" disabled>${escapeHtml(this._t("save"))}</button>
             </div>
           </div>
 
           <div class="room-copy-row" id="roomCopyRow" hidden>
-            <span class="copy-label">Copia stanza su:</span>
+            <span class="copy-label">${escapeHtml(this._t("copyRoomTo"))}</span>
             <div class="select-wrap compact room-copy-select-wrap">
-              <select class="copy-room-select" id="copyRoomSelect" aria-label="Stanza di destinazione"></select>
+              <select class="copy-room-select" id="copyRoomSelect" aria-label="${escapeHtml(this._t("destRoom"))}"></select>
               <span class="select-chevron">${ICON_CHEVRON}</span>
             </div>
             <div class="scope-group">
-              <button type="button" class="pill-btn active" id="copyScopeWeek" title="Copia tutti i 7 giorni della stanza selezionata">Settimana</button>
-              <button type="button" class="pill-btn" id="copyScopeDay" title="Copia solo il giorno attualmente visualizzato">Solo giorno</button>
+              <button type="button" class="pill-btn active" id="copyScopeWeek">${escapeHtml(this._t("week"))}</button>
+              <button type="button" class="pill-btn" id="copyScopeDay"></button>
             </div>
-            <button type="button" class="btn-copy-room" id="btnCopyRoom">Copia</button>
+            <button type="button" class="btn-copy-room" id="btnCopyRoom">${escapeHtml(this._t("copy"))}</button>
           </div>
         </div>
 
@@ -1793,8 +3018,8 @@ class BptTh345SchedulerCard extends HTMLElement {
         <div class="rooms-backdrop" id="roomsModal" hidden>
           <div class="rooms-dialog" role="dialog" aria-modal="true" aria-labelledby="roomsDialogTitle">
             <div class="rooms-dialog-header">
-              <span class="rooms-dialog-title" id="roomsDialogTitle">Termostati zona</span>
-              <button type="button" class="rooms-close-btn" id="roomsCloseBtn" aria-label="Chiudi">✕</button>
+              <span class="rooms-dialog-title" id="roomsDialogTitle">${escapeHtml(this._t("zoneThermostats"))}</span>
+              <button type="button" class="rooms-close-btn" id="roomsCloseBtn" aria-label="${escapeHtml(this._t("close"))}">✕</button>
             </div>
             <div class="rooms-list" id="roomsList"></div>
           </div>
@@ -1807,9 +3032,17 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elZoneFlame = this.shadowRoot.getElementById("zoneFlame");
     this._elBandBadge = this.shadowRoot.getElementById("activeBandBadge");
     this._elSwitchBadge = this.shadowRoot.getElementById("switchBadge");
+    this._elModeToggle = this.shadowRoot.getElementById("modeToggle");
+    this._elBtnModeAuto = this.shadowRoot.getElementById("btnModeAuto");
+    this._elBtnModeManual = this.shadowRoot.getElementById("btnModeManual");
     this._elLockBtn = this.shadowRoot.getElementById("lockBtn");
     this._elRoomSelectorRow = this.shadowRoot.getElementById("roomSelectorRow");
-    this._elRoomSelect = this.shadowRoot.getElementById("roomSelect");
+    this._elRoomDd = this.shadowRoot.getElementById("roomDropdown");
+    this._elRoomDdBtn = this.shadowRoot.getElementById("roomDdBtn");
+    this._elRoomDdMain = this.shadowRoot.getElementById("roomDdMain");
+    this._elRoomDdTemp = this.shadowRoot.getElementById("roomDdTemp");
+    this._elRoomDdMenu = this.shadowRoot.getElementById("roomDdMenu");
+    this._elBtnAllAuto = this.shadowRoot.getElementById("btnAllAuto");
     this._elDaySelector = this.shadowRoot.getElementById("daySelector");
     this._elClock = this.shadowRoot.getElementById("lcdClock");
     this._elHeatingBadge = this.shadowRoot.getElementById("heatingBadge");
@@ -1819,8 +3052,21 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elTempVal = this.shadowRoot.getElementById("lcdTempVal");
     this._elColdest = this.shadowRoot.getElementById("lcdColdest");
     this._elReadout = this.shadowRoot.getElementById("lcdReadout");
+    this._elAutoView = this.shadowRoot.getElementById("autoView");
+    this._elManualView = this.shadowRoot.getElementById("manualView");
+    this._elManualTitle = this.shadowRoot.getElementById("manualTitle");
+    this._elManualBadge = this.shadowRoot.getElementById("manualBadge");
+    this._elManualTemp = this.shadowRoot.getElementById("manualTemp");
+    this._elManualHint = this.shadowRoot.getElementById("manualHint");
+    this._elBtnManualUp = this.shadowRoot.getElementById("btnManualUp");
+    this._elBtnManualDown = this.shadowRoot.getElementById("btnManualDown");
+    this._elManualCurrent = this.shadowRoot.getElementById("manualCurrent");
+    this._elBtnManualApply = this.shadowRoot.getElementById("btnManualApply");
+    this._elBtnManualReset = this.shadowRoot.getElementById("btnManualReset");
+    this._elManualMsg = this.shadowRoot.getElementById("manualMsg");
     this._elBars = this.shadowRoot.getElementById("bars");
     this._elXAxis = this.shadowRoot.getElementById("xAxis");
+    this._elControlsRow = this.shadowRoot.getElementById("controlsRow");
     this._elBrushGroup = this.shadowRoot.getElementById("brushGroup");
     this._elZoomGroup = this.shadowRoot.getElementById("zoomGroup");
     this._elActionsWrap = this.shadowRoot.getElementById("actionsWrap");
@@ -1840,7 +3086,7 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elRoomsList = this.shadowRoot.getElementById("roomsList");
 
     this._elTitle.textContent = this._config.title;
-    this._elRoomsDialogTitle.textContent = `Termostati · ${this._config.title}`;
+    this._elRoomsDialogTitle.textContent = `${this._t("zoneThermostats")} · ${this._config.title}`;
     if (this._elHeatingLabel) {
       this._elHeatingLabel.textContent = this._config.heating_label;
     }
@@ -1849,6 +3095,13 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._applyCustomStyles();
 
     this._elLockBtn.addEventListener("click", () => this._toggleLock());
+    this._elBtnModeAuto.addEventListener("click", () => this._setRoomMode("auto"));
+    this._elBtnModeManual.addEventListener("click", () => this._setRoomMode("manual"));
+    this._elBtnAllAuto.addEventListener("click", () => this._resetAllRoomsToAuto());
+    this._elBtnManualUp.addEventListener("click", () => this._stepManualTemp(1));
+    this._elBtnManualDown.addEventListener("click", () => this._stepManualTemp(-1));
+    this._elBtnManualApply.addEventListener("click", () => this._applyManualTemp());
+    this._elBtnManualReset.addEventListener("click", () => this._resetManualDraft());
 
     this._elZoneFlame.addEventListener("click", () => {
       if (this._config.allZoneEntities.length > 1) {
@@ -1858,15 +3111,21 @@ class BptTh345SchedulerCard extends HTMLElement {
       }
     });
 
-    this._elRoomSelect.addEventListener("change", () => {
-      this._selectedRoomId = this._elRoomSelect.value;
-      this._hoverSlot = null;
-      this._renderCopyRoomControls();
-      this._renderDayButtons();
-      this._updateHeader();
-      this._renderBars();
-      this._updateReadout();
-      this._renderFooter();
+    this._elRoomDdBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._roomDdOpen = !this._roomDdOpen;
+      this._elRoomDd.classList.toggle("open", this._roomDdOpen);
+      this._elRoomDdBtn.setAttribute("aria-expanded", String(this._roomDdOpen));
+      this._elRoomDdMenu.hidden = !this._roomDdOpen;
+    });
+
+    this.shadowRoot.addEventListener("click", (e) => {
+      if (this._roomDdOpen && !this._elRoomDd.contains(e.target)) {
+        this._roomDdOpen = false;
+        this._elRoomDd.classList.remove("open");
+        this._elRoomDdBtn.setAttribute("aria-expanded", "false");
+        this._elRoomDdMenu.hidden = true;
+      }
     });
 
     this._elCopyScopeWeek.addEventListener("click", () => {
@@ -1880,7 +3139,7 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elBtnCopyRoom.addEventListener("click", () => this._copySelectedRoom());
 
     this._elDaySelector.innerHTML = "";
-    for (const d of DAYS) {
+    for (const d of this._days()) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "day-btn";
@@ -1898,16 +3157,16 @@ class BptTh345SchedulerCard extends HTMLElement {
     }
 
     const zooms = [
-      { id: "all", label: "00–24" },
-      { id: "am", label: "00–12" },
-      { id: "pm", label: "12–24" },
+      { id: "all", label: "00–24", mobile: "24H" },
+      { id: "am", label: "00–12", mobile: "AM" },
+      { id: "pm", label: "12–24", mobile: "PM" },
     ];
     for (const z of zooms) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pill-btn";
       btn.dataset.zoom = z.id;
-      btn.textContent = z.label;
+      btn.innerHTML = `<span class="zoom-full">${z.label}</span><span class="zoom-short">${z.mobile}</span>`;
       btn.addEventListener("click", () => {
         this._viewMode = z.id;
         this._renderZoomButtons();
@@ -1985,44 +3244,79 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elLockBtn.setAttribute("aria-pressed", String(!this._locked));
 
     if (this._locked) {
-      this._elLockBtn.innerHTML = `${ICON_LOCK_CLOSED}<span>Bloccato</span>`;
-      this._elLockBtn.title = "Sblocca per modificare le fasce orarie";
+      this._elLockBtn.innerHTML = `${ICON_LOCK_CLOSED}<span>${escapeHtml(this._t("locked"))}</span>`;
+      this._elLockBtn.title = this._t("unlockTitle");
     } else {
-      this._elLockBtn.innerHTML = `${ICON_LOCK_OPEN}<span>Modifica</span>`;
-      this._elLockBtn.title = "Blocca per scorrere senza modificare";
+      this._elLockBtn.innerHTML = `${ICON_LOCK_OPEN}<span>${escapeHtml(this._t("edit"))}</span>`;
+      this._elLockBtn.title = this._t("lockTitle");
     }
   }
 
   _renderRoomSelector() {
-    if (!this._config.isMultiRoom || !this._elRoomSelect) return;
+    if (!this._config.isMultiRoom || !this._elRoomDd) return;
 
-    const existingOpts = this._elRoomSelect.options;
     const rooms = this._config.rooms;
-    const needsRebuild =
-      existingOpts.length !== rooms.length ||
-      rooms.some((r, i) => existingOpts[i]?.value !== r.id);
+    const curRoom = this._currentRoom();
 
-    if (needsRebuild) {
-      this._elRoomSelect.innerHTML = "";
-      for (const r of rooms) {
-        const opt = document.createElement("option");
-        opt.value = r.id;
-        this._elRoomSelect.appendChild(opt);
-      }
+    const buildIconsHtml = (room, info) => {
+      const manualPill = this._isRoomManual(room.id)
+        ? `<span class="room-icon-pill manual" title="${escapeHtml(this._t("manual"))}">${ICON_HAND}</span>`
+        : "";
+      const heatPill = info?.isHeating
+        ? `<span class="room-icon-pill heat" title="${escapeHtml(this._t("heating"))}">${ICON_FLAME}</span>`
+        : "";
+      return `${manualPill}${heatPill}`;
+    };
+
+    if (curRoom) {
+      const curInfo = this._hass ? this._analyzeEntities(curRoom.room_entities) : null;
+      const dirtyDot = this._isRoomDirty(curRoom.id) ? `<span class="room-dd-dirty"></span>` : "";
+      this._elRoomDdMain.innerHTML = `${buildIconsHtml(curRoom, curInfo)}<span class="room-dd-name">${escapeHtml(curRoom.name)}</span>${dirtyDot}`;
+      this._elRoomDdTemp.textContent = curInfo ? curInfo.avgText : "";
     }
 
-    rooms.forEach((r, i) => {
-      const opt = this._elRoomSelect.options[i];
+    this._elRoomDdMenu.innerHTML = "";
+    for (const r of rooms) {
       const info = this._hass ? this._analyzeEntities(r.room_entities) : null;
-      const heatPrefix = info?.isHeating ? "🔥 " : "";
-      const tempSuffix = info ? ` · ${info.avgText}` : "";
-      const dirtySuffix = this._isRoomDirty(r.id) ? " •" : "";
-      const nextLabel = `${heatPrefix}${r.name}${tempSuffix}${dirtySuffix}`;
-      if (opt.textContent !== nextLabel) opt.textContent = nextLabel;
-    });
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `room-dd-opt${r.id === this._selectedRoomId ? " selected" : ""}`;
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(r.id === this._selectedRoomId));
+      const dirtyDot = this._isRoomDirty(r.id) ? `<span class="room-dd-dirty"></span>` : "";
+      btn.innerHTML = `
+        ${buildIconsHtml(r, info)}
+        <span class="room-dd-name">${escapeHtml(r.name)}</span>
+        ${dirtyDot}
+        <span class="room-dd-temp">${info ? escapeHtml(info.avgText) : ""}</span>
+      `;
+      btn.addEventListener("click", () => {
+        this._selectedRoomId = r.id;
+        this._roomDdOpen = false;
+        this._elRoomDd.classList.remove("open");
+        this._elRoomDdBtn.setAttribute("aria-expanded", "false");
+        this._elRoomDdMenu.hidden = true;
+        this._hoverSlot = null;
+        this._manualMsg = "";
+        this._renderRoomSelector();
+        this._renderCopyRoomControls();
+        this._renderDayButtons();
+        this._updateHeader();
+        this._renderBars();
+        this._updateReadout();
+        this._renderManualUi();
+      });
+      this._elRoomDdMenu.appendChild(btn);
+    }
 
-    if (this._elRoomSelect.value !== this._selectedRoomId) {
-      this._elRoomSelect.value = this._selectedRoomId;
+    if (this._elBtnAllAuto) {
+      const manualCount = rooms.filter((r) => this._isRoomManual(r.id)).length;
+      const showAllAuto = this._config.isMultiRoom && this._isManualAvailable() && manualCount > 0;
+      this._elBtnAllAuto.hidden = !showAllAuto;
+      this._elBtnAllAuto.disabled = this._manualBusy;
+      if (showAllAuto) {
+        this._elBtnAllAuto.innerHTML = `${ICON_AUTO}<span>${escapeHtml(this._t("allAuto"))} (${manualCount})</span>`;
+      }
     }
   }
 
@@ -2048,7 +3342,7 @@ class BptTh345SchedulerCard extends HTMLElement {
       }
       const allOpt = document.createElement("option");
       allOpt.value = "__all__";
-      allOpt.textContent = "Tutte le stanze";
+      allOpt.textContent = this._t("allRooms");
       this._elCopyRoomSelect.appendChild(allOpt);
     }
 
@@ -2058,8 +3352,8 @@ class BptTh345SchedulerCard extends HTMLElement {
       this._elCopyRoomSelect.value = desiredValues[0];
     }
 
-    const dayObj = DAYS.find((d) => d.key === this._selectedDay);
-    this._elCopyScopeDay.textContent = `Solo ${dayObj?.short || this._selectedDay}`;
+    const dayObj = this._days().find((d) => d.key === this._selectedDay);
+    this._elCopyScopeDay.textContent = this._t("onlyDay", { day: dayObj?.short || this._selectedDay });
     this._elCopyScopeWeek.classList.toggle("active", this._copyRoomScope === "week");
     this._elCopyScopeDay.classList.toggle("active", this._copyRoomScope === "day");
   }
@@ -2086,7 +3380,7 @@ class BptTh345SchedulerCard extends HTMLElement {
       this._updateReadout();
     }
 
-    this._renderFooter();
+    this._renderManualUi();
   }
 
   _updateHeader() {
@@ -2130,7 +3424,7 @@ class BptTh345SchedulerCard extends HTMLElement {
       this._elColdest.textContent = this._config.show_coldest_name
         ? `↓ ${zoneInfo.coldest.text} ${zoneInfo.coldest.name}`
         : `↓ ${zoneInfo.coldest.text}`;
-      this._elColdest.title = `Stanza più fredda della zona: ${zoneInfo.coldest.name} (${zoneInfo.coldest.text}) — clicca per aprire`;
+      this._elColdest.title = `${this._t("coldestTitle")}: ${zoneInfo.coldest.name} (${zoneInfo.coldest.text})`;
     } else {
       this._elColdest.hidden = true;
       this._coldestEntityId = null;
@@ -2190,13 +3484,13 @@ class BptTh345SchedulerCard extends HTMLElement {
       if (key === today) {
         const dot = document.createElement("span");
         dot.className = "dot-today";
-        dot.title = "Oggi";
+        dot.title = this._t("today");
         btn.appendChild(dot);
       }
       if (this._isDayDirty(this._selectedRoomId, key)) {
         const dot = document.createElement("span");
         dot.className = "dot-dirty";
-        dot.title = "Modifiche non salvate";
+        dot.title = this._t("unsaved");
         btn.appendChild(dot);
       }
     });
@@ -2208,9 +3502,10 @@ class BptTh345SchedulerCard extends HTMLElement {
     if (!this._locked) {
       const autoBtn = document.createElement("button");
       autoBtn.type = "button";
-      autoBtn.className = `pill-btn ${this._brush === "auto" ? "active" : ""}`;
-      autoBtn.textContent = "Libero";
-      autoBtn.title = "Trascina liberamente sull'altezza T1, T2 o T3";
+      autoBtn.className = `pill-btn free-btn ${this._brush === "auto" ? "active" : ""}`;
+      autoBtn.innerHTML = `<span class="free-ico">${ICON_PEN}</span><span class="free-lbl">${escapeHtml(this._t("free"))}</span>`;
+      autoBtn.title = this._t("freeTitle");
+      autoBtn.setAttribute("aria-label", this._t("free"));
       autoBtn.addEventListener("click", () => {
         this._brush = "auto";
         this._renderBrushButtons();
@@ -2228,13 +3523,13 @@ class BptTh345SchedulerCard extends HTMLElement {
       chip.className = this._locked
         ? "pill-btn legend-chip"
         : `pill-btn ${this._brush === lvl ? "active" : ""}`;
-      chip.innerHTML = `<span class="swatch t${lvl}"></span><span>T${lvl}</span>`;
+      chip.innerHTML = `<span class="swatch t${lvl}"></span><span class="brush-lvl">T${lvl}</span>`;
 
       const tempSpan = document.createElement("span");
       tempSpan.className = "temp-link";
       tempSpan.textContent = tInfo.text;
       if (tInfo.entityId) {
-        tempSpan.title = `Regola ${this._config.labels["t" + lvl]}`;
+        tempSpan.title = this._config.labels["t" + lvl];
         tempSpan.addEventListener("click", (ev) => {
           ev.stopPropagation();
           this._openMoreInfo(tInfo.entityId);
@@ -2312,18 +3607,24 @@ class BptTh345SchedulerCard extends HTMLElement {
   }
 
   _updateReadout() {
+    const room = this._currentRoom();
+    if (this._isManualAvailable() && room && this._isRoomManual(room.id)) {
+      this._elReadout.textContent = this._t("manualReadout");
+      return;
+    }
+
     const pattern = this._getDraftPattern(this._selectedDay, this._selectedRoomId);
     let slot = this._hoverSlot;
     let prefix = "";
     if (slot === null) {
       if (this._selectedDay === this._todayKey()) {
         slot = this._nowSlot();
-        prefix = "Adesso ";
+        prefix = this._t("now");
       } else {
-        const dayObj = DAYS.find((d) => d.key === this._selectedDay);
+        const dayObj = this._days().find((d) => d.key === this._selectedDay);
         this._elReadout.textContent = this._locked
-          ? `${dayObj?.full || ""} · sblocca per modificare`
-          : `${dayObj?.full || ""} · tocca o trascina`;
+          ? `${dayObj?.full || ""} · ${this._t("unlockToEdit")}`
+          : `${dayObj?.full || ""} · ${this._t("tapOrDrag")}`;
         return;
       }
     }
@@ -2333,6 +3634,12 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elReadout.innerHTML = `${prefix}<strong>${this._slotRangeLabel(
       slot
     )}</strong> · T${lvl} ${escapeHtml(lbl)} (${escapeHtml(tInfo.text)})`;
+  }
+
+  _daySuffix(count) {
+    if (this._lang === "it") return count === 1 ? "o" : "i";
+    if (this._lang === "de") return count === 1 ? "" : "e";
+    return count === 1 ? "" : "s";
   }
 
   _renderFooter() {
@@ -2351,16 +3658,16 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._elBtnCancel.disabled = this._saving || !totalDays;
 
     if (this._saving) {
-      this._elBtnSave.textContent = "Salvataggio...";
+      this._elBtnSave.textContent = this._t("saving");
     } else if (totalRooms > 1) {
-      this._elBtnSave.textContent = `Salva (${totalRooms} stanze)`;
+      this._elBtnSave.textContent = `${this._t("save")} (${totalRooms})`;
     } else if (totalDays > 1) {
-      this._elBtnSave.textContent = `Salva (${totalDays})`;
+      this._elBtnSave.textContent = `${this._t("save")} (${totalDays})`;
     } else if (canInitSave) {
       this._elBtnSave.textContent =
-        uninit.length > 7 ? `Inizializza (${uninit.length})` : "Inizializza";
+        uninit.length > 7 ? `${this._t("init")} (${uninit.length})` : this._t("init");
     } else {
-      this._elBtnSave.textContent = "Salva";
+      this._elBtnSave.textContent = this._t("save");
     }
 
     this._elStatus.className = "status-line";
@@ -2372,22 +3679,18 @@ class BptTh345SchedulerCard extends HTMLElement {
       this._elStatus.classList.add("warn");
       text =
         totalRooms > 1
-          ? `Modifiche non salvate: ${totalRooms} stanze (${totalDays} giorni).`
-          : `Modifiche non salvate su ${totalDays} giorn${totalDays === 1 ? "o" : "i"}.`;
-      if (this._locked) text += " (disegno bloccato)";
+          ? this._t("msgUnsavedMulti", { rooms: totalRooms, days: totalDays })
+          : this._t("msgUnsavedSingle", { days: totalDays, suffix: this._daySuffix(totalDays) });
+      if (this._locked) text += this._t("msgLockedSuffix");
     } else if (missing.length > 0 && this._hass) {
       this._elStatus.classList.add("err");
-      const preview = missing.slice(0, 2).join(", ");
-      text = `Entità mancanti in HA (${missing.length}): ${preview}${
-        missing.length > 2 ? ", ..." : ""
-      }`;
+      const preview = missing.slice(0, 2).join(", ") + (missing.length > 2 ? ", ..." : "");
+      text = this._t("msgMissing", { count: missing.length, preview });
     } else if (canInitSave) {
       this._elStatus.classList.add("warn");
-      text = `Profilo predefinito attivo (${uninit.length} giorn${
-        uninit.length === 1 ? "o" : "i"
-      } da inizializzare): premi Inizializza.`;
+      text = this._t("msgInit", { count: uninit.length, suffix: this._daySuffix(uninit.length) });
     } else if (!this._locked) {
-      text = "Modalità modifica attiva: trascina sulle barre per cambiare fascia.";
+      text = this._t("msgEditHint");
     }
 
     this._elStatus.textContent = text;
@@ -2529,7 +3832,7 @@ class BptTh345SchedulerCard extends HTMLElement {
     let targets = [];
     if (mode === "weekdays") targets = ["lun", "mar", "mer", "gio", "ven"];
     else if (mode === "weekend") targets = ["sab", "dom"];
-    else targets = DAYS.map((d) => d.key);
+    else targets = this._days().map((d) => d.key);
 
     for (const dayKey of targets) {
       this._setDraftPattern(roomId, dayKey, sourcePattern);
@@ -2538,8 +3841,12 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._renderDayButtons();
     this._renderFooter();
     const label =
-      mode === "weekdays" ? "Lun–Ven" : mode === "weekend" ? "Sab–Dom" : "tutti i giorni";
-    this._setStatus(`Copiato su ${label} (premi Salva per confermare).`, "warn", 3500);
+      mode === "weekdays"
+        ? this._t("weekdays")
+        : mode === "weekend"
+        ? this._t("weekend")
+        : this._t("all");
+    this._setStatus(this._t("msgCopiedDay", { label }), "warn", 3500);
   }
 
   _copySelectedRoom() {
@@ -2554,7 +3861,7 @@ class BptTh345SchedulerCard extends HTMLElement {
         : this._config.rooms.filter((r) => r.id === targetValue);
     if (targetRooms.length === 0) return;
 
-    const dayKeys = this._copyRoomScope === "week" ? DAYS.map((d) => d.key) : [this._selectedDay];
+    const dayKeys = this._copyRoomScope === "week" ? this._days().map((d) => d.key) : [this._selectedDay];
     let changedCount = 0;
 
     for (const tr of targetRooms) {
@@ -2571,22 +3878,22 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._renderFooter();
 
     const targetLabel =
-      targetValue === "__all__" ? "tutte le stanze" : targetRooms[0].name;
-    const dayObj = DAYS.find((d) => d.key === this._selectedDay);
+      targetValue === "__all__" ? this._t("allRooms") : targetRooms[0].name;
+    const dayObj = this._days().find((d) => d.key === this._selectedDay);
     const scopeLabel =
       this._copyRoomScope === "week"
-        ? "settimana intera"
-        : `solo ${dayObj?.full || this._selectedDay}`;
+        ? this._t("week")
+        : this._t("onlyDay", { day: dayObj?.full || this._selectedDay });
 
     if (changedCount > 0) {
       this._setStatus(
-        `Copiato ${sourceRoom.name} → ${targetLabel} (${scopeLabel}). Premi Salva per confermare.`,
+        this._t("msgCopiedRoom", { src: sourceRoom.name, dst: targetLabel, scope: scopeLabel }),
         "warn",
         4200
       );
     } else {
       this._setStatus(
-        `Nessuna differenza: ${targetLabel} ha già lo stesso profilo (${scopeLabel}).`,
+        this._t("msgNoDiff", { dst: targetLabel, scope: scopeLabel }),
         "info",
         3000
       );
@@ -2607,7 +3914,7 @@ class BptTh345SchedulerCard extends HTMLElement {
     this._renderBars();
     this._updateHeader();
     this._updateReadout();
-    this._setStatus("Modifiche annullate.", "info", 2200);
+    this._setStatus(this._t("msgCancelled"), "info", 2200);
   }
 
   async _saveAll() {
@@ -2622,11 +3929,8 @@ class BptTh345SchedulerCard extends HTMLElement {
     );
     if (missing.length > 0) {
       const names = missing.slice(0, 3).map(({ room, dayKey }) => room.dayEntities[dayKey]);
-      this._setStatus(
-        `Entità mancanti in HA: ${names.join(", ")}${missing.length > 3 ? ", ..." : ""}`,
-        "err",
-        6000
-      );
+      const preview = names.join(", ") + (missing.length > 3 ? ", ..." : "");
+      this._setStatus(this._t("msgMissing", { count: missing.length, preview }), "err", 6000);
       return;
     }
 
@@ -2659,13 +3963,13 @@ class BptTh345SchedulerCard extends HTMLElement {
       }
       this._setStatus(
         savedRooms.size > 1
-          ? `Salvato su Home Assistant (${savedRooms.size} stanze, ${toSave.length} giorni).`
-          : `Salvato su Home Assistant (${toSave.length} giorn${toSave.length === 1 ? "o" : "i"}).`,
+          ? this._t("msgSavedMulti", { rooms: savedRooms.size, days: toSave.length })
+          : this._t("msgSavedSingle", { days: toSave.length, suffix: this._daySuffix(toSave.length) }),
         "ok",
         3200
       );
     } catch (err) {
-      this._setStatus(`Errore di salvataggio: ${err?.message || err}`, "err", 5000);
+      this._setStatus(this._t("msgErrSave", { err: err?.message || err }), "err", 5000);
     } finally {
       this._saving = false;
       this._lastSig = this._computeHassSignature();
