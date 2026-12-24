@@ -16,6 +16,10 @@ It lets you schedule heating in **30-minute slots** (48 slots per day) in either
 | :---: | :---: |
 | ![Sleeping Area 12-24 Heating](screenshots/Zona%20notte%20-%2012-24%20-%20Riscaldamento.png) | ![Living Area LCD-mode](screenshots/Zona%20giorno%20-%20LCD-mode.png) |
 
+| Manual Mode (Living Area) | Per-Room Manual & "All Auto" (Sleeping Area) |
+| :---: | :---: |
+| ![Living Area Manual Mode](screenshots/Zona%20giorno%20-%20Manuale.png) | ![Sleeping Area Per-Room Manual](screenshots/Zona%20notte%20-%20Manuale%20per%20stanze.png) |
+
 ### Edit Mode (Sleeping Area)
 <img src="screenshots/Zona%20notte%20-%20Modifica.png" width="520" alt="Sleeping Area - Edit Mode">
 

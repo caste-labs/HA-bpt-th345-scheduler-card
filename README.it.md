@@ -16,6 +16,10 @@ Permette di programmare il riscaldamento ogni **30 minuti** (48 fasce al giorno)
 | :---: | :---: |
 | ![Zona Notte 12-24 Riscaldamento](screenshots/Zona%20notte%20-%2012-24%20-%20Riscaldamento.png) | ![Zona Giorno LCD-mode](screenshots/Zona%20giorno%20-%20LCD-mode.png) |
 
+| Modalità Manuale (Zona Giorno) | Manuale per Stanze e "Tutte Auto" (Zona Notte) |
+| :---: | :---: |
+| ![Zona Giorno in modalità manuale](screenshots/Zona%20giorno%20-%20Manuale.png) | ![Zona Notte manuale per stanze](screenshots/Zona%20notte%20-%20Manuale%20per%20stanze.png) |
+
 ### Modalità Modifica (Zona Notte)
 <img src="screenshots/Zona%20notte%20-%20Modifica.png" width="520" alt="Zona Notte - Modifica">
 
