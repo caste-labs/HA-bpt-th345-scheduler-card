@@ -1,12 +1,39 @@
 # Automazioni di esempio per applicare la programmazione di bpt-th345-scheduler-card
+# con supporto alla modalità manuale indipendente per zona/stanza.
 # Sostituisci gli entity_id (switch.*, climate.*) con quelli del tuo impianto.
 # Compatibile con Home Assistant >= 2024.10 (sintassi triggers/actions).
 # Nota importante: il filtro '| string' sulle stringhe numeriche evita
 # l'errore "TypeError: object of type 'int' has no len()" in Jinja/YAML.
 
+- id: "bpt_th345_reimposta_temperature_termostati"
+  alias: "BPT TH345 - Reimposta temperature termostati"
+  description: "Forza l'aggiornamento quando cambia un setpoint T1/T2/T3 (soglia > 0.05°C)"
+  triggers:
+    - trigger: state
+      entity_id:
+        - input_number.t_sleep_notte
+        - input_number.t_sleep_giorno
+        - input_number.t_home_notte
+        - input_number.t_home_giorno
+        - input_number.t_comfort_notte
+        - input_number.t_comfort_giorno
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.from_state is not none
+           and trigger.to_state is not none
+           and trigger.from_state.state not in ['unknown', 'unavailable']
+           and trigger.to_state.state not in ['unknown', 'unavailable']
+           and (trigger.from_state.state | float(0) - trigger.to_state.state | float(0)) | abs > 0.05 }}
+  actions:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.reimposta_termostati
+  mode: single
+
 - id: "bpt_th345_imposta_zona_giorno"
   alias: "BPT TH345 - Imposta zona giorno"
-  description: "Applica T1/T2/T3 ogni 30 minuti (modalità zona singola)"
+  description: "Applica T1/T2/T3 ogni 30 minuti (modalità zona singola con manuale indipendente)"
   triggers:
     - trigger: event
       event_type: automation_reloaded
@@ -14,9 +41,19 @@
       event: start
     - trigger: time_pattern
       minutes: "/30"
+      seconds: "0"
     - trigger: state
       entity_id:
         - switch.rele_zona_giorno
+      to:
+        - "on"
+        - "off"
+    - trigger: state
+      entity_id:
+        - input_boolean.manuale_zona_giorno
+      to: "off"
+    - trigger: state
+      entity_id:
         - input_text.crono_giorno_lun
         - input_text.crono_giorno_mar
         - input_text.crono_giorno_mer
@@ -24,11 +61,16 @@
         - input_text.crono_giorno_ven
         - input_text.crono_giorno_sab
         - input_text.crono_giorno_dom
-        - input_number.t_sleep_giorno
-        - input_number.t_home_giorno
-        - input_number.t_comfort_giorno
+    - trigger: state
+      entity_id:
+        - input_boolean.reimposta_termostati
+      from: "off"
+      to: "on"
   actions:
     - delay: "00:00:01"
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.reimposta_termostati
     - if:
         - condition: state
           entity_id: switch.rele_zona_giorno
@@ -42,39 +84,44 @@
           data:
             hvac_mode: "off"
       else:
-        - variables:
-            target_temp: >-
-              {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
-              {% set oggi = giorni[now().weekday()] %}
-              {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
-              {% set p = states('input_text.crono_giorno_' ~ oggi) | string %}
-              {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
-              {% if l == '3' %}
-                {{ states('input_number.t_comfort_giorno') | float(20.0) }}
-              {% elif l == '2' %}
-                {{ states('input_number.t_home_giorno') | float(18.5) }}
-              {% else %}
-                {{ states('input_number.t_sleep_giorno') | float(16.0) }}
-              {% endif %}
-        - action: climate.set_hvac_mode
-          target:
-            entity_id:
-              - climate.termostato_salotto
-              - climate.termostato_cucina
-          data:
-            hvac_mode: heat
-        - action: climate.set_temperature
-          target:
-            entity_id:
-              - climate.termostato_salotto
-              - climate.termostato_cucina
-          data:
-            temperature: "{{ target_temp | float(16.0) }}"
+        - if:
+            - condition: state
+              entity_id: input_boolean.manuale_zona_giorno
+              state: "off"
+          then:
+            - variables:
+                target_temp: >-
+                  {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
+                  {% set oggi = giorni[now().weekday()] %}
+                  {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
+                  {% set p = states('input_text.crono_giorno_' ~ oggi) | string %}
+                  {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
+                  {% if l == '3' %}
+                    {{ states('input_number.t_comfort_giorno') | float(20.0) }}
+                  {% elif l == '2' %}
+                    {{ states('input_number.t_home_giorno') | float(18.5) }}
+                  {% else %}
+                    {{ states('input_number.t_sleep_giorno') | float(16.0) }}
+                  {% endif %}
+            - action: climate.set_hvac_mode
+              target:
+                entity_id:
+                  - climate.termostato_salotto
+                  - climate.termostato_cucina
+              data:
+                hvac_mode: heat
+            - action: climate.set_temperature
+              target:
+                entity_id:
+                  - climate.termostato_salotto
+                  - climate.termostato_cucina
+              data:
+                temperature: "{{ target_temp | float(16.0) }}"
   mode: restart
 
 - id: "bpt_th345_imposta_zona_notte"
   alias: "BPT TH345 - Imposta zona notte (multi-stanza)"
-  description: "Applica T1/T2/T3 per singola stanza ogni 30 minuti"
+  description: "Applica T1/T2/T3 per singola stanza ogni 30 minuti con manuale indipendente"
   triggers:
     - trigger: event
       event_type: automation_reloaded
@@ -82,12 +129,23 @@
       event: start
     - trigger: time_pattern
       minutes: "/30"
+      seconds: "0"
     - trigger: state
       entity_id:
         - switch.rele_zona_notte
-        - input_number.t_sleep_notte
-        - input_number.t_home_notte
-        - input_number.t_comfort_notte
+      to:
+        - "on"
+        - "off"
+    - trigger: state
+      entity_id:
+        - input_boolean.manuale_notte_camera_1
+        - input_boolean.manuale_notte_camera_2
+        - input_boolean.manuale_notte_camera_3
+        - input_boolean.manuale_notte_studio
+        - input_boolean.manuale_notte_bagni
+      to: "off"
+    - trigger: state
+      entity_id:
         - input_text.crono_notte_camera_1_lun
         - input_text.crono_notte_camera_1_mar
         - input_text.crono_notte_camera_1_mer
@@ -123,8 +181,16 @@
         - input_text.crono_notte_bagni_ven
         - input_text.crono_notte_bagni_sab
         - input_text.crono_notte_bagni_dom
+    - trigger: state
+      entity_id:
+        - input_boolean.reimposta_termostati
+      from: "off"
+      to: "on"
   actions:
     - delay: "00:00:01"
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.reimposta_termostati
     - if:
         - condition: state
           entity_id: switch.rele_zona_notte
@@ -145,44 +211,53 @@
         - repeat:
             for_each:
               - prefix: crono_notte_camera_1
+                manual: input_boolean.manuale_notte_camera_1
                 entities:
                   - climate.termostato_camera_1
               - prefix: crono_notte_camera_2
+                manual: input_boolean.manuale_notte_camera_2
                 entities:
                   - climate.termostato_camera_2
               - prefix: crono_notte_camera_3
+                manual: input_boolean.manuale_notte_camera_3
                 entities:
                   - climate.termostato_camera_3
               - prefix: crono_notte_studio
+                manual: input_boolean.manuale_notte_studio
                 entities:
                   - climate.termostato_studio
               - prefix: crono_notte_bagni
+                manual: input_boolean.manuale_notte_bagni
                 entities:
                   - climate.termostato_bagno_1
                   - climate.termostato_bagno_2
             sequence:
-              - variables:
-                  target_temp: >-
-                    {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
-                    {% set oggi = giorni[now().weekday()] %}
-                    {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
-                    {% set p = states('input_text.' ~ repeat.item.prefix ~ '_' ~ oggi) | string %}
-                    {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
-                    {% if l == '3' %}
-                      {{ states('input_number.t_comfort_notte') | float(20.0) }}
-                    {% elif l == '2' %}
-                      {{ states('input_number.t_home_notte') | float(18.5) }}
-                    {% else %}
-                      {{ states('input_number.t_sleep_notte') | float(16.0) }}
-                    {% endif %}
-              - action: climate.set_hvac_mode
-                target:
-                  entity_id: "{{ repeat.item.entities }}"
-                data:
-                  hvac_mode: heat
-              - action: climate.set_temperature
-                target:
-                  entity_id: "{{ repeat.item.entities }}"
-                data:
-                  temperature: "{{ target_temp | float(16.0) }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(repeat.item.manual, 'off') }}"
+                then:
+                  - variables:
+                      target_temp: >-
+                        {% set giorni = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'] %}
+                        {% set oggi = giorni[now().weekday()] %}
+                        {% set slot = now().hour * 2 + (1 if now().minute >= 30 else 0) %}
+                        {% set p = states('input_text.' ~ repeat.item.prefix ~ '_' ~ oggi) | string %}
+                        {% set l = p[slot] if (p | length == 48 and p[slot] in ['1','2','3']) else '1' %}
+                        {% if l == '3' %}
+                          {{ states('input_number.t_comfort_notte') | float(20.0) }}
+                        {% elif l == '2' %}
+                          {{ states('input_number.t_home_notte') | float(18.5) }}
+                        {% else %}
+                          {{ states('input_number.t_sleep_notte') | float(16.0) }}
+                        {% endif %}
+                  - action: climate.set_hvac_mode
+                    target:
+                      entity_id: "{{ repeat.item.entities }}"
+                    data:
+                      hvac_mode: heat
+                  - action: climate.set_temperature
+                    target:
+                      entity_id: "{{ repeat.item.entities }}"
+                    data:
+                      temperature: "{{ target_temp | float(16.0) }}"
   mode: restart

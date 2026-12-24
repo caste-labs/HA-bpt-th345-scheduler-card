@@ -1,0 +1,42 @@
+# Helper input_boolean per bpt-th345-scheduler-card (modalità manuale indipendente)
+# In configuration.yaml aggiungi:  input_boolean: !include input_boolean.yaml
+# (Se li gestisci già da UI in Impostazioni -> Dispositivi e servizi -> Aiutanti, puoi saltare questo file.)
+# IMPORTANTE: non impostare 'initial:' sugli helper manuale_*, così Home Assistant
+# manterrà lo stato anche dopo un riavvio.
+
+# ==========================================
+# MODALITÀ ZONA SINGOLA (es. Zona Giorno)
+# ==========================================
+manuale_zona_giorno:
+  name: "Manuale Zona Giorno"
+  icon: mdi:hand-back-right-outline
+
+# ==========================================
+# MODALITÀ MULTI-STANZA (es. Zona Notte)
+# ==========================================
+manuale_notte_camera_1:
+  name: "Manuale Notte Camera 1"
+  icon: mdi:hand-back-right-outline
+
+manuale_notte_camera_2:
+  name: "Manuale Notte Camera 2"
+  icon: mdi:hand-back-right-outline
+
+manuale_notte_camera_3:
+  name: "Manuale Notte Camera 3"
+  icon: mdi:hand-back-right-outline
+
+manuale_notte_studio:
+  name: "Manuale Notte Studio"
+  icon: mdi:hand-back-right-outline
+
+manuale_notte_bagni:
+  name: "Manuale Notte Bagni"
+  icon: mdi:hand-back-right-outline
+
+# ==========================================
+# OPZIONALE: appoggio cambio setpoint
+# ==========================================
+reimposta_termostati:
+  name: "Reimposta termostati"
+  initial: off
